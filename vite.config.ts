@@ -18,7 +18,9 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      injectRegister: "auto",
+      // index.html에 등록 스크립트를 자동 주입하지 않는다(null). 대신 main.tsx에서 웹(!isNative)일 때만
+      // 수동 등록한다 — 네이티브 웹뷰(capacitor://)는 서비스워커를 제대로 못 써서 등록 시 화면이 검게 뜬다.
+      injectRegister: null,
       includeAssets: ["favicon.ico", "moa-logo.png", "moa-logo-dark.png", "icons/*.png"],
       manifest: {
         name: "MOA | 함께 읽는 책장",

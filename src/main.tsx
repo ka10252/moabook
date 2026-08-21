@@ -11,6 +11,13 @@ if (isNative) {
   void initAndroidBackButton();
 }
 
+// 서비스워커는 웹에서만 등록한다. 네이티브 셸(capacitor://)은 WKWebView가 커스텀 스킴에서
+// 서비스워커를 제대로 지원하지 않아, 등록하면 앱이 검은 화면으로 뜬다(같은 dist를 둘 다 쓰므로 런타임 분기).
+if (!isNative) {
+  // @ts-expect-error virtual:pwa-register 는 vite-plugin-pwa 가 제공하는 가상 모듈
+  import("virtual:pwa-register").then(({ registerSW }) => registerSW({ immediate: true })).catch(() => {});
+}
+
 // 새 배포로 프리로드된 옛 청크를 못 받으면(대개 홈스크린 PWA) 1회 새로고침으로 최신 앱을 받는다.
 window.addEventListener("vite:preloadError", () => {
   if (!sessionStorage.getItem("moa_chunk_reloaded")) {
