@@ -59,6 +59,7 @@ import { ALLOWED_COUNTRY } from '@/data/countries';
 import { MrtStationPicker } from '@/components/MrtStationPicker';
 import { getStation } from '@/data/mrtStations';
 import { spineClassFrom } from '@/lib/spineColor';
+import { isNative } from '@/lib/native';
 import { TelegramSettings } from '@/components/profile/TelegramSettings';
 import { CharacterEditor } from '@/components/virtual/CharacterEditor';
 import { FaqSection } from '@/components/profile/FaqSection';
@@ -843,7 +844,7 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                   <Bell className="w-4 h-4 text-primary" />
                   알림 받기
                 </div>
-                {!needsHomeScreenInstall &&
+                {(isNative || !needsHomeScreenInstall) &&
                   isPushSupported &&
                   permission !== 'denied' &&
                   (pushLoading ? (
@@ -871,7 +872,31 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                 <li>· 채팅 메시지가 도착했을 때</li>
               </ul>
 
-              {needsHomeScreenInstall ? (
+              {isNative ? (
+                /* 네이티브 앱: 홈 화면 추가·VAPID 개념이 없다. 권한이 막혔을 때만 iOS 설정으로 안내. */
+                permission === 'denied' ? (
+                  <div className="rounded-xl bg-muted p-3 space-y-2">
+                    <p className="text-[13px] text-muted-foreground">
+                      알림이 꺼져 있어요. iPhone <b className="text-foreground">설정 &gt; MOA Book &gt; 알림</b>에서
+                      <b className="text-foreground"> 알림 허용</b>을 켜주세요.
+                    </p>
+                    <button
+                      onClick={async () => {
+                        try {
+                          const { App } = await import('@capacitor/app');
+                          await App.openUrl({ url: 'app-settings:' });
+                        } catch {
+                          toast.info('설정 > MOA Book > 알림에서 켜주세요.');
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary"
+                    >
+                      <Bell className="w-3.5 h-3.5" />
+                      설정에서 알림 켜기
+                    </button>
+                  </div>
+                ) : null
+              ) : needsHomeScreenInstall ? (
                 <div className="rounded-xl bg-muted p-3 space-y-1.5">
                   <p className="text-[15px] font-bold text-foreground">
                     iPhone은 홈 화면에 추가해야 알림을 받을 수 있어요
@@ -902,28 +927,31 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                 </p>
               ) : null}
 
-              {/* 온보딩 외에서도 홈 화면 추가 방법을 언제든 다시 볼 수 있게 — 알림 받기 카드 안 버튼 */}
-              <div className="pt-1 border-t border-border">
-                <button
-                  onClick={() => setShowInstallGuide((v) => !v)}
-                  className="w-full flex items-center gap-2 text-[15px] font-semibold text-primary pt-2.5"
-                >
-                  <Share className="w-3.5 h-3.5" />
-                  iPhone 홈 화면에 추가하는 방법
-                  <ChevronRight className={`w-3.5 h-3.5 ml-auto transition-transform ${showInstallGuide ? 'rotate-90' : ''}`} />
-                </button>
-                {showInstallGuide && (
-                  <ol className="mt-2.5 space-y-2 text-[15px] text-muted-foreground leading-relaxed">
-                    <li>1. Safari 하단 공유 (Share) 버튼을 눌러요</li>
-                    <li>2. 홈 화면에 추가 (Add to Home Screen)를 선택해요</li>
-                    <li>3. 홈 화면의 MOA Book 아이콘으로 다시 열어요</li>
-                    <li>4. 알림 허용 (Allow Notifications)을 누르면 끝!</li>
-                  </ol>
-                )}
-              </div>
+              {/* 홈 화면 추가 방법 — 웹(PWA)에서만. 네이티브 앱은 필요 없다. */}
+              {!isNative && (
+                <div className="pt-1 border-t border-border">
+                  <button
+                    onClick={() => setShowInstallGuide((v) => !v)}
+                    className="w-full flex items-center gap-2 text-[15px] font-semibold text-primary pt-2.5"
+                  >
+                    <Share className="w-3.5 h-3.5" />
+                    iPhone 홈 화면에 추가하는 방법
+                    <ChevronRight className={`w-3.5 h-3.5 ml-auto transition-transform ${showInstallGuide ? 'rotate-90' : ''}`} />
+                  </button>
+                  {showInstallGuide && (
+                    <ol className="mt-2.5 space-y-2 text-[15px] text-muted-foreground leading-relaxed">
+                      <li>1. Safari 하단 공유 (Share) 버튼을 눌러요</li>
+                      <li>2. 홈 화면에 추가 (Add to Home Screen)를 선택해요</li>
+                      <li>3. 홈 화면의 MOA Book 아이콘으로 다시 열어요</li>
+                      <li>4. 알림 허용 (Allow Notifications)을 누르면 끝!</li>
+                    </ol>
+                  )}
+                </div>
+              )}
             </div>
 
-            <TelegramSettings />
+            {/* 텔레그램 연동 — 앱 푸시를 못 받는 웹 유저용. 네이티브 앱은 APNs 푸시가 있어 불필요. */}
+            {!isNative && <TelegramSettings />}
           </motion.div>
         )}
 
@@ -986,10 +1014,6 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                   </>
                 )}
               </Button>
-
-              <p className="text-[13px] text-faint text-center">
-                답장이 필요한 문의는 프로필 하단의 문의 채널을 이용해주세요.
-              </p>
             </div>
           </motion.div>
         )}

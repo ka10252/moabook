@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, ReactNode } from 'react';
 import { track } from '@/lib/analytics';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, Bell, Upload, Plus, Check, Sparkles, ChevronRight, BookOpen, Clock, MessageCircle, Send, Smartphone, Library, LayoutGrid, Map as MapIcon, SlidersHorizontal, MapPin, Tag } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Bell, Upload, Plus, Check, Sparkles, ChevronRight, BookOpen, Clock, MessageCircle, Send, Smartphone, Library, LayoutGrid, Map as MapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePushNotifications, pushResultMessage } from '@/hooks/usePushNotifications';
 import { needsHomeScreenInstall } from '@/lib/platform';
@@ -143,36 +143,8 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
     },
 
     // ④ 필터 — 책이 늘면 반드시 필요해지는데, 아이콘 하나라 그냥 지나치기 쉽다.
-    {
-      key: 'filter',
-      target: '[data-onboarding="filter"]',
-      render: () => (
-        <>
-          {/* 아이콘을 옆에 두면서 한 줄을 지킨다.
-              아이콘·간격이 제목 자리를 먹으므로 아이콘을 줄이고(28px) 간격을 좁히고
-              자간을 조였다. 그래도 화면이 아주 좁으면 모자라니 글자 크기를 화면 폭에 맞춰
-              줄인다(clamp) — 줄바꿈하거나 카드 밖으로 삐져나가는 것보다 낫다. */}
-          <div className="w-full flex items-center gap-1.5">
-            <span className="w-7 h-7 rounded-full bg-primary/12 flex items-center justify-center shrink-0">
-              <SlidersHorizontal className="w-[15px] h-[15px] text-primary" />
-            </span>
-            <h2
-              className="font-display leading-tight text-foreground whitespace-nowrap"
-              style={{ fontSize: 'clamp(14px, 4.4vw, 19px)', letterSpacing: '-0.02em' }}
-            >
-              원하는 책을 빠르게 찾아보세요
-            </h2>
-          </div>
-
-          <FilterDemo />
-
-          <ul className="w-full space-y-2 text-left">
-            <ViewRow Icon={Tag} name="장르" desc="소설, 에세이, 경제경영 등 원하는 장르만 보기" />
-            <ViewRow Icon={MapPin} name="지역, 역" desc="집에서 가까운 책만 보기" />
-          </ul>
-        </>
-      ),
-    },
+    // '원하는 책을 빠르게 찾아보세요'(장르 필터) 스텝은 제거했다 —
+    // 장르 필터를 서가 상단으로 빼내 상시 노출하므로 온보딩에서 따로 알려줄 필요가 없다.
 
     // ⑤ 올리는 법 — 하단 '등록' 탭을 직접 가리킨다
     {
@@ -508,7 +480,13 @@ function useSpotlight(selector: string | undefined, step: number): Rect | null {
       setRect(null);
       return;
     }
-    setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+    // 대상(예: 서가 프레임)이 화면보다 훨씬 길면 rect 이 뷰포트를 넘어가
+    // 스포트라이트가 '화면 전체'처럼 보인다 → 보이는 영역으로 잘라, 실제로 보이는
+    // 책장(책이 꽂힌 부분)만 비춘다.
+    const vh = window.innerHeight;
+    const top = Math.max(0, r.top);
+    const bottom = Math.min(vh, r.top + r.height);
+    setRect({ top, left: r.left, width: r.width, height: Math.max(0, bottom - top) });
   }, [selector]);
 
   useLayoutEffect(() => {
@@ -811,29 +789,6 @@ const ViewShot = ({ Icon, name, src, alt }: { Icon: typeof Library; name: string
          한계선이 여기다 — 더 높이면 iPhone SE(375×667)에서 넘친다. */
       style={{ aspectRatio: '640 / 118', objectFit: 'cover' }}
     />
-  </div>
-);
-
-/** 필터 칩이 어떻게 생겼는지 — 장르 옆의 권수까지 보여준다(그게 이 필터의 쓸모다) */
-const FilterDemo = () => (
-  <div className="w-full rounded-xl border border-border bg-muted/30 p-2.5 space-y-2">
-    <div className="flex items-center gap-1.5 flex-wrap">
-      {[['소설·시', 7], ['에세이', 1], ['경제·경영', 5]].map(([g, n], i) => (
-        <span
-          key={g as string}
-          className={`text-[11px] px-2 py-1 rounded-full border flex items-center gap-1 ${
-            i === 0 ? 'border-primary text-primary bg-primary/10 font-bold' : 'border-border text-muted-foreground'
-          }`}
-        >
-          {g}
-          <span className="tabular-nums opacity-70">{n}</span>
-        </span>
-      ))}
-    </div>
-    <div className="flex items-center gap-1.5">
-      <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
-      <span className="text-[11px] text-muted-foreground">Clementi · Buona Vista</span>
-    </div>
   </div>
 );
 

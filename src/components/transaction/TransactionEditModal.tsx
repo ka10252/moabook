@@ -117,6 +117,10 @@ export const TransactionEditModal = ({
       await sendReturnCompleteMessage();
 
       toast.success('반납이 완료되었습니다');
+      // 책장·거래현황이 새로고침 없이 반납 상태로 갱신되게 알린다
+      // (반납 완료는 useTransactions.updateTransaction 이 아니라 handleReturnCompletion 로 처리돼
+      //  moa:tx-changed 가 안 나갔었다 → 책장이 수동 새로고침해야 갱신되던 문제).
+      window.dispatchEvent(new Event('moa:tx-changed'));
       // 방금 책을 돌려준 사람에게만 리뷰를 묻는다.
       // 책 주인에게 물으면 자기 책에 별점을 매기는 꼴이 된다.
       // 하루만 지나도 그 책을 다시 찾아 들어오는 사람은 거의 없어서, 지금이 유일한 기회다.
