@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useBackClose } from '@/hooks/useBackClose';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, BookOpen, Loader2, User, Flag, Ban, ShieldOff, GraduationCap, Handshake } from 'lucide-react';
+import { X, BookOpen, Loader2, User, Flag, Ban, ShieldOff, GraduationCap, Handshake, ChevronDown } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,7 @@ export const MemberProfileModal = ({
   const [loading, setLoading] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [showBlockConfirm, setShowBlockConfirm] = useState(false);
+  const [mannerOpen, setMannerOpen] = useState(false); // 거래 매너는 기본 접힘(책장 영역 확보)
 
   const isSelf = user?.id === userId;
   const manner = useMannerReview(isSelf ? null : userId);
@@ -190,59 +191,55 @@ export const MemberProfileModal = ({
                 </div>
               ) : profile ? (
                 <>
-                  {/* Profile Header */}
-                  <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-6 text-center">
-                    <Avatar className="w-24 h-24 mx-auto border-4 border-background shadow-lg">
-                      <AvatarImage src={profile.avatar_url || undefined} />
-                      <AvatarFallback className="bg-primary/10 text-primary text-2xl">
-                        {profile.nickname?.charAt(0) || <User className="w-10 h-10" />}
-                      </AvatarFallback>
-                    </Avatar>
-                    <h2 className="font-display text-[22px] font-medium tracking-tight text-foreground mt-4 flex items-center justify-center gap-1.5">
-                      {profile.nickname}
-                      {profile.featured_badge && memberBadges.some((b) => b.badge_key === profile.featured_badge) && (
-                        <BadgeStamp
-                          id={profile.featured_badge as BadgeId}
-                          tier={(memberBadges.find((b) => b.badge_key === profile.featured_badge)?.tier || undefined) as 1 | 2 | 3 | undefined}
-                          size={20}
-                        />
-                      )}
-                    </h2>
-                    {profile.bio && (
-                      <p className="text-sm text-muted-foreground mt-2 max-w-xs mx-auto">
-                        {profile.bio}
-                      </p>
-                    )}
-                    
-                    {/* 신뢰 신호 + 성별/나이(공개 시) */}
-                    <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
-                      {profile.school && (
-                        <Badge className="text-xs bg-primary/15 text-primary hover:bg-primary/15 border-0 gap-1">
-                          <GraduationCap className="w-3 h-3" />
-                          {profile.school} 인증
-                        </Badge>
-                      )}
-                      {completedDeals !== null && completedDeals > 0 && (
-                        <Badge variant="secondary" className="text-xs gap-1">
-                          <Handshake className="w-3 h-3" />
-                          완료 거래 {completedDeals}건
-                        </Badge>
-                      )}
-                      {profile.gender_public && profile.gender && (
-                        <Badge variant="secondary" className="text-xs">
-                          {getGenderLabel(profile.gender)}
-                        </Badge>
-                      )}
-                      {profile.age_public && profile.age && (
-                        <Badge variant="secondary" className="text-xs">
-                          {profile.age}세
-                        </Badge>
-                      )}
+                  {/* Profile Header — 컴팩트. 책장이 팝업의 절반 이상을 차지하도록 상단을 줄였다. */}
+                  <div className="bg-gradient-to-br from-primary/15 to-primary/5 px-4 pt-6 pb-3 shrink-0">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="w-16 h-16 border-2 border-background shadow shrink-0">
+                        <AvatarImage src={profile.avatar_url || undefined} />
+                        <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                          {profile.nickname?.charAt(0) || <User className="w-7 h-7" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="font-display text-[18px] font-medium tracking-tight text-foreground flex items-center gap-1.5">
+                          <span className="truncate">{profile.nickname}</span>
+                          {profile.featured_badge && memberBadges.some((b) => b.badge_key === profile.featured_badge) && (
+                            <BadgeStamp
+                              id={profile.featured_badge as BadgeId}
+                              tier={(memberBadges.find((b) => b.badge_key === profile.featured_badge)?.tier || undefined) as 1 | 2 | 3 | undefined}
+                              size={18}
+                            />
+                          )}
+                        </h2>
+                        {/* 신뢰 신호 + 성별/나이(공개 시) */}
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          {profile.school && (
+                            <Badge className="text-[11px] h-5 px-1.5 bg-primary/15 text-primary hover:bg-primary/15 border-0 gap-1">
+                              <GraduationCap className="w-3 h-3" />{profile.school} 인증
+                            </Badge>
+                          )}
+                          {completedDeals !== null && completedDeals > 0 && (
+                            <Badge variant="secondary" className="text-[11px] h-5 px-1.5 gap-1">
+                              <Handshake className="w-3 h-3" />완료 거래 {completedDeals}건
+                            </Badge>
+                          )}
+                          {profile.gender_public && profile.gender && (
+                            <Badge variant="secondary" className="text-[11px] h-5 px-1.5">{getGenderLabel(profile.gender)}</Badge>
+                          )}
+                          {profile.age_public && profile.age && (
+                            <Badge variant="secondary" className="text-[11px] h-5 px-1.5">{profile.age}세</Badge>
+                          )}
+                        </div>
+                      </div>
                     </div>
+
+                    {profile.bio && (
+                      <p className="text-[13px] text-muted-foreground mt-2 line-clamp-2">{profile.bio}</p>
+                    )}
 
                     {/* 획득 배지 진열 */}
                     {memberBadges.length > 0 && (
-                      <div className="flex items-center justify-center gap-1.5 mt-3 flex-wrap">
+                      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                         {memberBadges.map((b) => (
                           <button
                             key={b.badge_key}
@@ -250,53 +247,27 @@ export const MemberProfileModal = ({
                             aria-label={BADGES[b.badge_key]?.name}
                             className="p-0.5 -m-0.5 rounded"
                           >
-                            <BadgeStamp id={b.badge_key} tier={(b.tier || undefined) as 1 | 2 | 3 | undefined} size={26} />
+                            <BadgeStamp id={b.badge_key} tier={(b.tier || undefined) as 1 | 2 | 3 | undefined} size={22} />
                           </button>
                         ))}
                       </div>
                     )}
 
-                    {/* 거래 매너 — 여기서는 결과만 보여준다. 평가를 남기는 입구는
-                        대화창의 반납 완료 카드 하나뿐이다.
-                        프로필에도 버튼을 두면 거래와 무관한 자리에서 남을 평가하는 화면이 되고,
-                        마음에 안 드는 사람 프로필을 찾아 들어가 별점을 주는 길이 열린다.
-                        본인은 자기 평가를 볼 수 없다(MannerSummary 위쪽에서 걸러진다). */}
+                    {/* 거래 매너 — 기본 접힘. 펼치면 결과만 보여준다(본인은 자기 평가 못 봄). */}
                     {!isSelf && user && (
-                      <div className="mt-4 text-left">
-                        <MannerSummary summary={manner.summary} loading={manner.loading} />
-                      </div>
-                    )}
-
-                    {/* 신고 / 차단 — 본인 프로필에는 노출하지 않는다 */}
-                    {!isSelf && user && (
-                      <div className="flex items-center justify-center gap-2 mt-4">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setShowReport(true)}
-                          className="rounded-full h-8 text-xs gap-1.5"
+                      <div className="mt-2">
+                        <button
+                          onClick={() => setMannerOpen((v) => !v)}
+                          className="w-full flex items-center justify-between py-1 text-[13px] font-medium text-muted-foreground"
                         >
-                          <Flag className="w-3.5 h-3.5" />
-                          신고
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => (blocked ? handleToggleBlock() : setShowBlockConfirm(true))}
-                          className="rounded-full h-8 text-xs gap-1.5"
-                        >
-                          {blocked ? (
-                            <>
-                              <ShieldOff className="w-3.5 h-3.5" />
-                              차단 해제
-                            </>
-                          ) : (
-                            <>
-                              <Ban className="w-3.5 h-3.5" />
-                              차단
-                            </>
-                          )}
-                        </Button>
+                          <span>거래 매너</span>
+                          <ChevronDown className={`w-4 h-4 transition-transform ${mannerOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {mannerOpen && (
+                          <div className="text-left mt-1">
+                            <MannerSummary summary={manner.summary} loading={manner.loading} />
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -333,6 +304,25 @@ export const MemberProfileModal = ({
                       )}
                     </div>
                   </div>
+
+                  {/* 신고 / 차단 — 하단으로 이동(작게). 본인 프로필엔 없음 */}
+                  {!isSelf && user && (
+                    <div className="shrink-0 flex items-center justify-center gap-4 px-4 py-2.5 border-t border-border">
+                      <button
+                        onClick={() => setShowReport(true)}
+                        className="flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        <Flag className="w-3.5 h-3.5" /> 신고
+                      </button>
+                      <span className="w-px h-3 bg-border" />
+                      <button
+                        onClick={() => (blocked ? handleToggleBlock() : setShowBlockConfirm(true))}
+                        className="flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {blocked ? (<><ShieldOff className="w-3.5 h-3.5" /> 차단 해제</>) : (<><Ban className="w-3.5 h-3.5" /> 차단</>)}
+                      </button>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="flex-1 flex items-center justify-center text-muted-foreground">

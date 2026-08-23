@@ -100,6 +100,15 @@ export const useTransactions = () => {
     return () => { if (t) clearTimeout(t); supabase.removeChannel(ch); };
   }, [user?.id, fetchTransactions]);
 
+  // 같은 탭 내 다른 useTransactions 인스턴스와 즉시 동기화.
+  // 내가 채팅에서 수락/반납/취소한 직후 책장 탭의 대여 상태가 새로고침 없이 갱신되게 한다
+  // (realtime이 늦거나 놓쳐도 내 액션은 확실히 반영).
+  useEffect(() => {
+    const onChanged = () => fetchTransactions();
+    window.addEventListener('moa:tx-changed', onChanged);
+    return () => window.removeEventListener('moa:tx-changed', onChanged);
+  }, [fetchTransactions]);
+
   const updateTransaction = async (transactionId: string, updates: {
     status?: 'pending' | 'active' | 'completed' | 'cancelled';
     type?: 'rent' | 'purchase';
@@ -130,6 +139,7 @@ export const useTransactions = () => {
     }
 
     await fetchTransactions();
+    window.dispatchEvent(new Event('moa:tx-changed')); // 다른 인스턴스(책장 등) 동기화
   };
 
   const createTransaction = async (bookId: string, ownerId: string, borrowerId: string, type: 'rent' | 'purchase', returnDate?: string) => {
@@ -159,6 +169,7 @@ export const useTransactions = () => {
       .eq('id', bookId);
 
     await fetchTransactions();
+    window.dispatchEvent(new Event('moa:tx-changed')); // 다른 인스턴스(책장 등) 동기화
     return data;
   };
 

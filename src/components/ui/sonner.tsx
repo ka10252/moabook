@@ -11,8 +11,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       position="top-center"
-      // 상단바/노치 아래로 내려 토스트가 가려지지 않게(웹은 safe-top=0이라 16px)
-      offset="calc(env(safe-area-inset-top) + 16px)"
+      // 상단 위치 오프셋은 index.css의 [data-sonner-toaster] top 오버라이드(--safe-top)로 처리한다.
+      // (offset prop에 calc() 문자열을 넣으면 Sonner가 무시해 노치에 가렸음)
       expand
       visibleToasts={4}
       toastOptions={{

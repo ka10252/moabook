@@ -113,10 +113,16 @@ export const useBooks = (options: UseBooksOptions = {}) => {
   }, [fetchBooks]);
 
   // 차단/해제 시 즉시 재조회 — 차단한 사람 책은 RLS로 걸러져 목록에서 바로 사라진다.
+  // 거래 변경(moa:tx-changed)에도 재조회 — 내가 빌리거나 빌려준 직후 책 상태(대여중/가능)가
+  // 새로고침 없이 책장에 반영되게 한다.
   useEffect(() => {
-    const onBlocked = () => fetchBooks();
-    window.addEventListener('moa:blocked-changed', onBlocked);
-    return () => window.removeEventListener('moa:blocked-changed', onBlocked);
+    const refetch = () => fetchBooks();
+    window.addEventListener('moa:blocked-changed', refetch);
+    window.addEventListener('moa:tx-changed', refetch);
+    return () => {
+      window.removeEventListener('moa:blocked-changed', refetch);
+      window.removeEventListener('moa:tx-changed', refetch);
+    };
   }, [fetchBooks]);
 
   const deleteBook = async (bookId: string) => {
