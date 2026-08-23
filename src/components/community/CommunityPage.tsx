@@ -203,20 +203,15 @@ export const CommunityPage = ({ onNavigateToBookshelf, onOpenBoard, onOpenChatFo
                 </div>
               </ScrollArea>
 
-              {/* FAB - Create Community */}
-              <motion.div
+              {/* FAB - Create Community (책장·위시리스트와 동일한 원형 FAB로 통일) */}
+              <motion.button
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="fixed bottom-[4.5rem] right-4 z-10"
+                onClick={() => setView('create')}
+                className="fixed bottom-[calc(5rem+var(--safe-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors"
               >
-                <Button
-                  size="lg"
-                  onClick={() => setView('create')}
-                  className="h-14 w-14 rounded-full shadow-lg"
-                >
-                  <Plus className="w-6 h-6" />
-                </Button>
-              </motion.div>
+                <Plus className="w-6 h-6" />
+              </motion.button>
             </motion.div>
           )}
 

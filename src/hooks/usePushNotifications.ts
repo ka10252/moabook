@@ -58,8 +58,11 @@ const swReady = async (): Promise<ServiceWorkerRegistration | null> => {
 
 export const usePushNotifications = () => {
   const { user } = useAuth();
+  // ⚠️ 네이티브 웹뷰(capacitor://)에는 Notification Web API 자체가 없다 →
+  //   Notification.permission 을 그냥 읽으면 ReferenceError 로 알림 팝업이 통째로 크래시했다.
+  //   앱은 권한을 Capacitor(APNs)로 따로 관리하므로 여기선 'default'로 시작한다.
   const [permission, setPermission] = useState<NotificationPermission>(
-    isPushSupported ? Notification.permission : 'denied'
+    (typeof Notification !== 'undefined' && isPushSupported) ? Notification.permission : 'default'
   );
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);

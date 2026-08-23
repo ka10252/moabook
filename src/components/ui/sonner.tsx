@@ -11,6 +11,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       position="top-center"
+      // 상단바/노치 아래로 내려 토스트가 가려지지 않게(웹은 safe-top=0이라 16px)
+      offset="calc(env(safe-area-inset-top) + 16px)"
       expand
       visibleToasts={4}
       toastOptions={{

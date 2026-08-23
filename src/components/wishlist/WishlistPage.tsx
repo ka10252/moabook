@@ -425,7 +425,7 @@ export const WishlistPage = () => {
         onClick={handleAddClick}
         whileTap={{ scale: 0.94 }}
         aria-label={showAddForm ? '닫기' : '책 추가'}
-        className="fixed bottom-[4.5rem] right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors"
+        className="fixed bottom-[calc(5rem+var(--safe-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors"
       >
         <Plus className={`w-6 h-6 transition-transform duration-200 ${showAddForm ? 'rotate-45' : ''}`} />
       </motion.button>

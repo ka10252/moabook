@@ -158,6 +158,7 @@ export const MemberProfileModal = ({
       {isOpen && (
         <motion.div
           key="member-profile-backdrop"
+          data-ptr-ignore
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -173,11 +174,12 @@ export const MemberProfileModal = ({
             exit={{ opacity: 0, scale: 0.95 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-card rounded-2xl max-h-[85vh] flex flex-col shadow-xl overflow-hidden">
-              {/* Close Button */}
+            <div className="relative bg-card rounded-2xl max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+              {/* Close Button — 카드 기준(relative)으로 위치. 예전엔 전체화면 backdrop 기준이라
+                  상단바/노치에 겹쳐 안 눌렸다. */}
               <button
                 onClick={onClose}
-                className="absolute right-4 top-4 z-10 p-2 rounded-xl bg-black/20 hover:bg-black/40 transition-colors"
+                className="absolute right-3 top-3 z-10 p-2 rounded-xl bg-black/25 hover:bg-black/45 transition-colors"
               >
                 <X className="w-5 h-5 text-white" />
               </button>

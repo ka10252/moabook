@@ -498,8 +498,11 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
-      <header className="flex items-center gap-3 px-4 py-3 bg-card border-b border-border shrink-0">
+      {/* Header — 오버레이가 상단바까지 덮으므로 안전영역만큼 위를 띄운다(뒤로가기가 노치에 안 가리게) */}
+      <header
+        className="flex items-center gap-3 px-4 pb-3 bg-card border-b border-border shrink-0"
+        style={{ paddingTop: 'calc(var(--safe-top) + 0.75rem)' }}
+      >
         <Button
           variant="ghost"
           size="icon"

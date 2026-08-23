@@ -1126,7 +1126,7 @@ export const Bookshelf = ({
       <motion.button
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="fixed bottom-[4.5rem] right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors"
+        className="fixed bottom-[calc(5rem+var(--safe-bottom))] right-4 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary/90 transition-colors"
         onClick={() => { if (requireAuth()) setShowLikedBooks(true); }}
       >
         <Heart className="w-6 h-6" />
