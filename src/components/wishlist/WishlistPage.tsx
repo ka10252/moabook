@@ -408,15 +408,23 @@ export const WishlistPage = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <ChatModal
-        isOpen={chatOpen}
-        onClose={() => {
-          setChatOpen(false);
-          setChatUserId(null);
-        }}
-        initialUserId={chatUserId}
-        onResetInitialValues={() => setChatUserId(null)}
-      />
+      {/* ChatModal은 h-full이라 fixed 오버레이로 감싸야 한다. 안 감싸면 페이지 흐름에
+          인라인으로 붙어, 위시 목록 아래로 스크롤해야 보이던 문제가 있었다(F6). */}
+      {chatOpen && (
+        <div data-ptr-ignore className="fixed inset-x-0 top-0 bottom-14 z-[45] bg-background overflow-hidden">
+          <div className="h-full max-w-[520px] mx-auto w-full">
+            <ChatModal
+              isOpen
+              onClose={() => {
+                setChatOpen(false);
+                setChatUserId(null);
+              }}
+              initialUserId={chatUserId}
+              onResetInitialValues={() => setChatUserId(null)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 책 추가 — 서가의 관심도서 버튼과 같은 자리·같은 모양.
           위에 가로로 길게 두니 목록보다 버튼이 먼저 눈에 들어왔다.

@@ -376,6 +376,7 @@ export const CommunityDetailModal = ({
       {isOpen && (
         <motion.div
           key="community-detail-backdrop"
+          data-ptr-ignore
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -432,6 +433,7 @@ export const CommunityDetailModal = ({
                 <div className="flex-1 min-h-0 flex flex-col">
                   <CommunityBoard
                     isOpen
+                    embedded
                     onClose={() => setBoardOpen(false)}
                     communityId={community.id}
                     communityName={community.name}

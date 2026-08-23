@@ -46,6 +46,9 @@ interface CommunityBoardProps {
   onClose: () => void;
   communityId: string;
   communityName: string;
+  /** 커뮤니티 팝업(누스) 안에 히어로 아래로 박아 쓸 때 true.
+      이때는 header-safe(노치용 상단 safe-area 패딩)를 빼야 히어로와 게시판 사이 빈 공간이 안 생긴다. */
+  embedded?: boolean;
 }
 
 const timeAgo = (date: string) =>
@@ -302,7 +305,7 @@ function PostItem({
   );
 }
 
-export const CommunityBoard = ({ isOpen, onClose, communityId, communityName }: CommunityBoardProps) => {
+export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, embedded = false }: CommunityBoardProps) => {
   const { user } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -455,7 +458,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName }: 
   if (isMember === false) {
     return (
       <div className="h-full flex flex-col">
-        <header className="header-safe flex items-center gap-3 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md">
+        <header className={`${embedded ? '' : 'header-safe'} flex items-center gap-3 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md`}>
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5 text-muted-foreground" />
           </button>
@@ -474,7 +477,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName }: 
   return (
     <div className="h-full flex flex-col">
           {/* Header */}
-          <header className="header-safe flex items-center gap-3 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md">
+          <header className={`${embedded ? '' : 'header-safe'} flex items-center gap-3 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md`}>
             <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted transition-colors">
               <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </button>

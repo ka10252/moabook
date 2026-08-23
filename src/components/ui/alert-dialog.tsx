@@ -15,8 +15,12 @@ const AlertDialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
 >(({ className, ...props }, ref) => (
   <AlertDialogPortal>
+    {/* Content가 Overlay의 자식이라, Overlay의 z가 곧 다이얼로그 전체의 실질 z다.
+        (Content에 넘긴 z-[70] 등은 이 stacking context 안에 갇혀 바깥에 안 먹는다.)
+        AlertDialog은 항상 "가장 마지막에 뜬 확인창"이므로, 우리 커스텀 모달
+        (대시보드50·편집60·거래모달70·리뷰80)보다 위로 올려 뒤에 가리지 않게 한다. */}
     <AlertDialogPrimitive.Overlay
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+      className="fixed inset-0 z-[90] bg-black/80 flex items-center justify-center data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
     >
       <AlertDialogPrimitive.Content
         ref={ref}

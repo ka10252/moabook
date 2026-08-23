@@ -273,7 +273,7 @@ export const MemberProfileModal = ({
                   </div>
 
                   {/* Books Section */}
-                  <div className="flex-1 flex flex-col min-h-0">
+                  <div className="flex flex-col min-h-0">
                     <div className="px-4 py-3 border-b border-border flex items-center gap-2">
                       <BookOpen className="w-4 h-4 text-primary" />
                       <span className="text-sm font-medium text-foreground">
@@ -281,8 +281,9 @@ export const MemberProfileModal = ({
                       </span>
                     </div>
 
-                    {/* min-h-0 이 없으면 스크롤 영역이 팝업 높이를 넘어 자라서 스크롤이 안 생긴다 */}
-                    <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+                    {/* 한 번에 ~6권(2줄)만 보이고 나머지는 스크롤 — 책 많아도 팝업이 과하게 커지지 않게.
+                        max-h로 뷰포트를 제한한다(내용이 적으면 그만큼만 차지). */}
+                    <div className="max-h-[44vh] overflow-y-auto overscroll-contain">
                       {books.length === 0 ? (
                         <div className="text-center py-12 text-muted-foreground">
                           <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-30" />
