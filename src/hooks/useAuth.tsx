@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { authRedirectTo } from '@/lib/authRedirect';
+import { isNative } from '@/lib/native';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -143,6 +144,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    *    거기서 딥링크로 앱에 다시 들어온다 (authRedirectTo 참고).
    */
   const signInWithGoogle = async () => {
+    // 네이티브: 앱 내 브라우저(SFSafariViewController)로 열고, 커스텀 스킴(moabook://auth)으로 돌아온다.
+    //   돌아온 딥링크는 initDeepLinks가 받아 exchangeCodeForSession으로 세션을 만든다.
+    //   (예전엔 https 리다이렉트라 사파리에 로그인된 채 앱으로 안 돌아왔음)
+    if (isNative) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: 'moabook://auth',
+          skipBrowserRedirect: true,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) return { error: error as Error };
+      if (data?.url) {
+        const { Browser } = await import('@capacitor/browser');
+        await Browser.open({ url: data.url });
+      }
+      return { error: null };
+    }
+
+    // 웹: 기존대로 브라우저 리다이렉트
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

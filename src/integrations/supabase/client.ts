@@ -13,5 +13,8 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
+    // PKCE: 네이티브 OAuth가 커스텀 스킴(moabook://auth?code=)으로 돌아와 코드 교환하려면 필요.
+    // 웹은 detectSessionInUrl이 코드/토큰을 자동 처리한다.
+    flowType: 'pkce',
   }
 });

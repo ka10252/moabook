@@ -55,6 +55,8 @@ export async function initDeepLinks(navigate: Navigate): Promise<() => void> {
     console.log('[deeplink] 받음:', url);
     const path = await consumeAuthLink(url);
     console.log('[deeplink] 이동:', path ?? '(없음)');
+    // 구글 OAuth로 앱 내 브라우저(@capacitor/browser)가 떠 있었다면 닫는다.
+    try { const { Browser } = await import('@capacitor/browser'); await Browser.close(); } catch { /* 안 떠 있으면 무시 */ }
     if (path) navigate(path);
   };
 
