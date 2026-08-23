@@ -549,7 +549,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
           <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted transition-colors">
             <ArrowLeft className="w-5 h-5 text-muted-foreground" />
           </button>
-          <h2 className="font-bold text-foreground text-base leading-tight">게시판</h2>
+          <h2 className="font-sans font-bold text-foreground text-base leading-tight">게시판</h2>
         </header>
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 text-center">
           <p className="text-sm text-muted-foreground">이 커뮤니티의 멤버만 게시판을 볼 수 있어요.</p>

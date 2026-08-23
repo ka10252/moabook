@@ -85,7 +85,7 @@ export const ReadingBookModal = ({ book, onClose }: ReadingBookModalProps) => {
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl leading-tight text-foreground">{info.title}</h2>
+              <h2 className="font-sans text-xl font-bold leading-tight text-foreground">{info.title}</h2>
               {info.author && <p className="text-sm text-muted-foreground mt-0.5">{info.author}</p>}
               {loading ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mt-3">

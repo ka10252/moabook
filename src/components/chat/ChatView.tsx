@@ -527,7 +527,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <h2 className="font-display text-[17px] font-medium tracking-tight text-foreground truncate leading-tight">
+            <h2 className="font-sans text-[17px] font-bold tracking-tight text-foreground truncate leading-tight">
               {conversation.other_user?.nickname}
             </h2>
             {conversationBook && (

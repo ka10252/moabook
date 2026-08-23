@@ -100,7 +100,7 @@ export const ReadingBookPicker = ({ isOpen, onClose, onSaved }: Props) => {
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-primary" />
-            <h2 className="text-[17px] font-bold text-foreground">지금 읽는 책</h2>
+            <h2 className="font-sans text-[17px] font-bold text-foreground">지금 읽는 책</h2>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
         </div>

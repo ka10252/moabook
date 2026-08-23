@@ -139,7 +139,7 @@ export const EditCommunityModal = ({
             <div className="bg-card rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
               {/* Header */}
               <header className="flex items-center justify-between px-4 py-3 border-b border-border">
-                <h2 className="font-bold text-foreground">커뮤니티 수정</h2>
+                <h2 className="font-sans font-bold text-foreground">커뮤니티 수정</h2>
                 <button
                   onClick={onClose}
                   className="p-2 rounded-xl hover:bg-muted transition-colors"

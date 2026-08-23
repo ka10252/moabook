@@ -119,7 +119,7 @@ export const SchoolVerifyModal = ({ open, onClose, onVerified }: SchoolVerifyMod
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-primary" />
-                <h2 className="text-[17px] font-bold text-foreground">학교 이메일 인증</h2>
+                <h2 className="font-sans text-[17px] font-bold text-foreground">학교 이메일 인증</h2>
               </div>
               <button onClick={handleClose} className="p-1 -mr-1 -mt-1 rounded-lg hover:bg-muted transition-colors">
                 <X className="w-5 h-5 text-muted-foreground" />

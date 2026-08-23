@@ -201,7 +201,7 @@ export const MemberProfileModal = ({
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1">
-                        <h2 className="font-display text-[18px] font-medium tracking-tight text-foreground flex items-center gap-1.5">
+                        <h2 className="font-sans text-[18px] font-bold tracking-tight text-foreground flex items-center gap-1.5">
                           <span className="truncate">{profile.nickname}</span>
                           {profile.featured_badge && memberBadges.some((b) => b.badge_key === profile.featured_badge) && (
                             <BadgeStamp

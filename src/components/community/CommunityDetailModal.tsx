@@ -416,7 +416,7 @@ export const CommunityDetailModal = ({
                 >
                   <X className="w-5 h-5" />
                 </button>
-                <h2 className="text-xl font-bold tracking-tight pr-8 truncate">{community.name}</h2>
+                <h2 className="font-sans text-xl font-bold tracking-tight pr-8 truncate">{community.name}</h2>
                 <p className="text-xs opacity-90 mt-1 flex items-center gap-1">
                   <Users className="w-3.5 h-3.5" />
                   멤버 {community.member_count ?? members.length}명
