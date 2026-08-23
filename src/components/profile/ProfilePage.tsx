@@ -1251,7 +1251,6 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                 </span>
                 <div>
                   <span className="text-[17px] font-semibold text-foreground">캐릭터 꾸미기</span>
-                  <p className="text-[13px] text-muted-foreground">픽셀 캐릭터를 만들어 프로필·가상공간에 사용</p>
                 </div>
               </button>
             </motion.div>

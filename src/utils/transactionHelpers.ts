@@ -42,6 +42,13 @@ export const handleReturnCompletion = async (params: {
 
   if (bookError) throw bookError;
 
+  // 상태 갱신(1·2)이 끝나면 바로 알린다 — 책장·거래현황이 새로고침 없이 반납으로 바뀐다.
+  // 아래 메시지/대화 갱신(3·4)이 실패해도 이 이벤트는 나가야 한다(예전엔 3·4에서 던지면
+  // 호출부의 dispatch 가 통째로 건너뛰어져, DB는 바뀌었는데 화면은 새로고침해야 갱신됐다).
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('moa:tx-changed'));
+  }
+
   // 3. Send Template C message to chat
   const returnMessage = `[반납 완료] "${book.title}" 반납이 완료되었습니다. [BOOK_ID:${book.id}]`;
   

@@ -102,6 +102,8 @@ export const BookDetailWithActions = ({
   const [isInWaitlist, setIsInWaitlist] = useState(false);
   const [waitlistCount, setWaitlistCount] = useState(0);
   const [waitlistLoading, setWaitlistLoading] = useState(false);
+  // 내가 지금 이 책을 빌리고 있는가 — 그렇다면 '대기 신청'이 아니라 비활성 '대여중'을 보여준다
+  const [isMyBorrow, setIsMyBorrow] = useState(false);
   const [siblingBooks, setSiblingBooks] = useState<SiblingBook[]>([]);
   // 내가 이미 대여/나눔 요청을 보낸 적 있는지 — "첫 요청은 무료" 게이트 판단용.
   // 요청은 거래(transactions)가 아니라 메시지로 남으므로 메시지에서 센다.
@@ -140,14 +142,20 @@ export const BookDetailWithActions = ({
 
   // Load waitlist info when a rented book is shown
   useEffect(() => {
+    setIsMyBorrow(false);
     if (!book || book.status !== 'rented' || !currentUserId) return;
     const load = async () => {
-      const [myEntry, countResult] = await Promise.all([
+      const [myEntry, countResult, myBorrow] = await Promise.all([
         supabase.from('book_waitlist').select('id').eq('book_id', book.id).eq('user_id', currentUserId).maybeSingle(),
         supabase.from('book_waitlist').select('id', { count: 'exact' }).eq('book_id', book.id),
+        // 내가 이 책의 현재 대여자인지 — 진행 중(active/pending) 거래로 판단
+        supabase.from('transactions').select('id')
+          .eq('book_id', book.id).eq('borrower_id', currentUserId)
+          .in('status', ['active', 'pending']).maybeSingle(),
       ]);
       setIsInWaitlist(!!myEntry.data);
       setWaitlistCount(countResult.count ?? 0);
+      setIsMyBorrow(!!myBorrow.data);
     };
     load();
   }, [book?.id, book?.status, currentUserId]);
@@ -477,6 +485,15 @@ export const BookDetailWithActions = ({
                         삭제
                       </button>
                     </>
+                  ) : book.status === 'rented' && isMyBorrow ? (
+                    // 내가 빌리고 있는 책 — 대기 신청이 아니라 비활성 '대여중'
+                    <button
+                      className="flex-1 py-3 px-4 rounded-full bg-muted text-muted-foreground font-semibold flex items-center justify-center gap-2 cursor-default"
+                      disabled
+                    >
+                      <Clock className="w-4 h-4" />
+                      대여중
+                    </button>
                   ) : book.status === 'rented' ? (
                     <button
                       className={`btn-hip flex-1 flex items-center justify-center gap-2 ${isInWaitlist ? 'opacity-70' : ''}`}

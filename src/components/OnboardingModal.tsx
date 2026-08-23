@@ -96,10 +96,9 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
       ),
     },
 
-    // ② 빌리는 법 — 실제 서가를 비추면서, 탭하면 뜨는 화면까지 미리 보여준다
+    // ② 빌리는 법 — 스포트라이트로 조준할 만한 영역이 화면에 없어 가운데 카드로만 안내한다.
     {
       key: 'borrow',
-      target: '[data-onboarding="shelf"]',
       render: () => (
         <>
           <p className="eyebrow">책 빌리기</p>
@@ -161,7 +160,7 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
             </h2>
           </div>
           <p className="text-[15px] text-muted-foreground leading-relaxed">
-            제목만 검색하면 표지·저자가 자동으로 채워져요. 거래 방식(대여·판매·나눔)과 상태만 고르면 끝.
+            제목만 검색하면 표지·저자가 자동으로 채워져요. 거래 방식(대여·판매·나눔)과 상태만 고르면 끝!
           </p>
         </>
       ),
@@ -185,7 +184,7 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
             학교·모임 사람들끼리 <b className="text-foreground">커뮤니티 책장</b>을 함께 써요. 아는 이웃끼리라 더 안심돼요.
           </p>
           <p className="text-[13px] text-faint leading-relaxed w-full text-left">
-            하단 <b className="text-foreground">커뮤니티</b> 탭에서
+            하단 커뮤니티 탭에서
           </p>
           <ol className="w-full space-y-2 text-left">
             <StepRow n={1} title="받은 초대 링크로 참여하거나" />
