@@ -189,7 +189,7 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
           <ol className="w-full space-y-2 text-left">
             <StepRow n={1} title="받은 초대 링크로 참여하거나" />
             <StepRow n={2} title="비밀번호로 가입하거나" />
-            <StepRow n={3} title="직접 만들어서 친구를 초대하세요" accent />
+            <StepRow n={3} title="직접 만들어서 친구를 초대하세요" />
           </ol>
         </>
       ),

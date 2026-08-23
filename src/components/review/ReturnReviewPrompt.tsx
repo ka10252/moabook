@@ -48,7 +48,7 @@ export function ReturnReviewPrompt({ bookId, bookTitle, onClose, onSkip, onSaved
         className="w-full max-w-sm bg-card rounded-2xl p-5 space-y-4"
       >
         <div>
-          <h2 className="text-[17px] font-bold text-foreground">이 책 어땠어요?</h2>
+          <h2 className="font-sans text-[17px] font-bold text-foreground">이 책 어땠어요?</h2>
           <p className="text-[13px] text-muted-foreground mt-1 line-clamp-2">{bookTitle}</p>
         </div>
 

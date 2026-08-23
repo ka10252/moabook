@@ -56,7 +56,7 @@ export function MannerReviewModal({ userId, nickname, onClose, onSaved }: Props)
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative w-full sm:max-w-[420px] bg-background rounded-t-3xl sm:rounded-3xl p-5 pb-7 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-[17px] font-bold">{nickname}님과의 거래는 어땠나요?</h2>
+          <h2 className="font-sans text-[17px] font-bold">{nickname}님과의 거래는 어땠나요?</h2>
           <button onClick={onClose} aria-label="닫기" className="tap-44 p-1 -m-1 text-muted-foreground shrink-0">
             <X className="w-5 h-5" />
           </button>

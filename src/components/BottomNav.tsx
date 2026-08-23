@@ -23,7 +23,7 @@ export const BottomNav = ({ activeTab, onTabChange }: BottomNavProps) => {
        홈 인디케이터가 없는 기종(safe-bottom=0)에서는 그냥 56px 바에 중앙 정렬된다. */
     <nav
       className="nav-bar fixed bottom-0 left-0 right-0 z-40 flex items-center"
-      style={{ minHeight: 'calc(3.5rem + var(--safe-bottom))' }}
+      style={{ minHeight: 'calc(3rem + var(--safe-bottom))' }}
     >
       <div className="flex items-center justify-around px-2 max-w-[520px] mx-auto w-full">
         {navItems.map((item) => {

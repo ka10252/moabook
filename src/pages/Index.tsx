@@ -447,7 +447,7 @@ const Index = () => {
 
       {/* Chat overlay — fixed so it's immune to main's pb-20 */}
       {showChatModal && (
-        <div data-ptr-ignore className="fixed inset-x-0 top-0 bottom-[calc(3.5rem+var(--safe-bottom))] z-[45] bg-background overflow-hidden">
+        <div data-ptr-ignore className="fixed inset-x-0 top-0 bottom-[calc(3rem+var(--safe-bottom))] z-[45] bg-background overflow-hidden">
           <div className="h-full max-w-[520px] mx-auto w-full">
             <Suspense fallback={<TabFallback />}>
               <ChatModal

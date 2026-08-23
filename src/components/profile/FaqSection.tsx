@@ -136,7 +136,7 @@ export const FaqSection = () => {
         className="w-full flex items-center gap-2.5 text-left px-4 py-3.5 rounded-[14px] border border-primary/30 bg-primary/[0.06] text-primary font-bold text-[15px] hover:bg-primary/10 transition-colors"
       >
         <BookOpen className="w-4 h-4 shrink-0" />
-        처음 안내(온보딩) 다시 보기
+        처음 안내 다시 보기
       </button>
       {FAQS.map((item, i) => {
         const isOpen = open === i;
