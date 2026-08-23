@@ -58,3 +58,8 @@ ios/App/App/capacitor.config.json
 ios/App/Pods/
 ios/App/App.xcworkspace/xcuserdata/
 ios/.swiftpm/
+
+# APNs / 서명 개인키 — 절대 커밋 금지
+*.p8
+*.mobileprovision
+*.p12
