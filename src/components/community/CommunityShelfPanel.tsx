@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Loader2, Library, LayoutGrid, Map as MapIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { BookCover } from '@/components/BookCover';
-import { BookSpine } from '@/components/BookSpine';
+import { BookSpine, spineWidthFor } from '@/components/BookSpine';
 import { EditorialShelf } from '@/components/EditorialShelf';
 import { CoverShelf } from '@/components/CoverShelf';
 import { BookMapView } from '@/components/BookMapView';
@@ -27,13 +27,14 @@ export const CommunityShelfPanel = ({ communityId, communityName, onBack, onBook
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ShelfView>('cover');
 
-  // 책등 한 칸에 몇 권 들어가는지 — 팝업은 서가 탭보다 좁아서 따로 재야 한다
+  // 책등뷰는 '권수'가 아니라 '폭'으로 줄을 나눠야 한 줄이 꽉 찬다 — 책등 두께가
+  // 제목 길이에 따라 달라서 고정 권수로 자르면 줄이 듬성듬성 빈다(메인 서가와 같은 규칙).
   const frameRef = useRef<HTMLDivElement>(null);
-  const [perShelf, setPerShelf] = useState(4);
+  const [shelfWidthPx, setShelfWidthPx] = useState(320);
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const calc = (w: number) => setPerShelf(Math.max(2, Math.floor((w + 6) / 58)));
+    const calc = (w: number) => setShelfWidthPx(Math.max(120, w));
     const ro = new ResizeObserver((e) => e[0] && calc(e[0].contentRect.width));
     ro.observe(el);
     calc(el.clientWidth);
@@ -60,7 +61,7 @@ export const CommunityShelfPanel = ({ communityId, communityName, onBack, onBook
       const cols = `
         id, title, author, cover_url, condition, mode, price, description,
         is_public, community_id, owner_id, status, created_at, updated_at, hidden_at,
-        profile:profiles!books_owner_id_fkey(nickname, avatar_url), community:communities!books_community_id_fkey(name)
+        profile:profiles!books_owner_id_fkey(nickname, avatar_url, district, mrt_station), community:communities!books_community_id_fkey(name)
       `;
 
       // 이 커뮤니티에 대한 공개/숨김 설정 (마이그 20260820000001)
@@ -112,6 +113,21 @@ export const CommunityShelfPanel = ({ communityId, communityName, onBack, onBook
     for (let i = 0; i < books.length; i += n) out.push(books.slice(i, i + n));
     return out;
   };
+
+  // 책등뷰 줄 나누기 — 폭으로 채운다(EditorialShelf: px-3=24, gap-1.5=6).
+  const spineRows = useMemo(() => {
+    const GAP = 6;
+    const usable = shelfWidthPx - 24;
+    const rows: Book[][] = [];
+    let used = 0;
+    books.forEach((book, i) => {
+      const w = spineWidthFor(book.title || '');
+      if (i === 0 || used + w + GAP > usable) { rows.push([]); used = 0; }
+      rows[rows.length - 1].push(book);
+      used += w + GAP;
+    });
+    return rows;
+  }, [books, shelfWidthPx]);
 
   const VIEWS: { id: ShelfView; icon: typeof Library; label: string }[] = [
     { id: 'spine', icon: Library, label: '책등으로 보기' },
@@ -172,7 +188,7 @@ export const CommunityShelfPanel = ({ communityId, communityName, onBack, onBook
                       ))}
                     </CoverShelf>
                   ))
-                : chunk(perShelf).map((row, i) => (
+                : spineRows.map((row, i) => (
                     <EditorialShelf key={i}>
                       {row.map((book) => (
                         <BookSpine

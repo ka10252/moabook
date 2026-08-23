@@ -320,6 +320,12 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
   const [bookResults, setBookResults] = useState<PostBook[]>([]);
   const [searchingBooks, setSearchingBooks] = useState(false);
   const bookSearchRef = useRef<HTMLInputElement>(null);
+  // 커뮤니티 책 전체 집합(책등뷰/지도뷰가 쓰는 규칙과 동일) — 검색은 이걸 로컬 필터한다.
+  const [communityBooks, setCommunityBooks] = useState<PostBook[]>([]);
+  // 검색 결과가 없을 때 직접 등록
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualAuthor, setManualAuthor] = useState('');
+  const [manualBusy, setManualBusy] = useState(false);
 
   // 멤버만 열람/작성 — URL(?board=id)이나 방 게시판 가구로 비멤버가 들어오는 것을 막는다(RLS 방어선 보강).
   const [isMember, setIsMember] = useState<boolean | null>(null);
@@ -351,23 +357,104 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
     }
   }, [showBookSearch]);
 
+  // 커뮤니티 책 집합 로드 — CommunityShelfPanel 과 같은 규칙:
+  //  ① 이 커뮤니티에 '공개'로 지정된 커뮤니티 전용 책 + ② 멤버 전체공개 책(여기서 '숨김' 아닌 것)
+  // 예전 검색은 community_id=communityId 만 봐서, 전체공개로 올라온 대부분의 책이 안 잡혔다(F).
+  useEffect(() => {
+    if (!isOpen || !isMember) return;
+    let alive = true;
+    (async () => {
+      const { data: memberRows } = await supabase
+        .from('community_members')
+        .select('user_id')
+        .eq('community_id', communityId)
+        .eq('is_banned', false);
+      const memberIds = (memberRows ?? []).map((r) => (r as { user_id: string }).user_id);
+
+      const { data: visRows } = await supabase
+        .from('book_community_visibility' as never)
+        .select('book_id, visible')
+        .eq('community_id', communityId);
+      const vis = new Map<string, boolean>(
+        ((visRows ?? []) as unknown as { book_id: string; visible: boolean }[]).map((r) => [r.book_id, r.visible]),
+      );
+
+      const cols = 'id, title, author, cover_url, mode, condition, is_public, hidden_at';
+      const [assigned, memberPublic] = await Promise.all([
+        supabase.from('books').select(cols).eq('is_public', false),
+        memberIds.length
+          ? supabase.from('books').select(cols).eq('is_public', true).in('owner_id', memberIds)
+          : Promise.resolve({ data: [] as unknown[], error: null }),
+      ]);
+      if (!alive) return;
+
+      const byId = new Map<string, PostBook>();
+      for (const row of [...(assigned.data ?? []), ...(memberPublic.data ?? [])]) {
+        const r = row as PostBook & { is_public: boolean; hidden_at: string | null };
+        if (r.hidden_at) continue;
+        const flag = vis.get(r.id);
+        // 전체공개=기본 노출(단 '숨김'이면 제외), 커뮤니티전용=이 커뮤니티가 '공개'로 들어있을 때만
+        if (r.is_public ? flag === false : flag !== true) continue;
+        byId.set(r.id, { id: r.id, title: r.title, author: r.author, cover_url: r.cover_url, mode: r.mode, condition: r.condition });
+      }
+      setCommunityBooks([...byId.values()]);
+    })();
+    return () => { alive = false; };
+  }, [isOpen, isMember, communityId]);
+
   useEffect(() => {
     if (!showBookSearch) return;
     if (!bookQuery.trim()) { setBookResults([]); return; }
-    const timer = setTimeout(() => searchBooks(bookQuery), 250);
+    const timer = setTimeout(() => searchBooks(bookQuery), 200);
     return () => clearTimeout(timer);
-  }, [bookQuery]);
+  }, [bookQuery, communityBooks]);
 
-  const searchBooks = async (query: string) => {
+  const searchBooks = (query: string) => {
     setSearchingBooks(true);
-    const { data } = await supabase
-      .from('books')
-      .select('id, title, author, cover_url, mode, condition')
-      .eq('community_id', communityId)
-      .ilike('title', `%${query}%`)
-      .limit(6);
-    setBookResults((data || []) as PostBook[]);
+    const q = query.trim().toLowerCase();
+    const hits = communityBooks
+      .filter((b) => b.title.toLowerCase().includes(q) || (b.author ?? '').toLowerCase().includes(q))
+      .slice(0, 8);
+    setBookResults(hits);
     setSearchingBooks(false);
+  };
+
+  // 검색 결과가 없을 때 직접 책 등록 — 이 커뮤니티 전용 책으로 만들고(공개 지정) 바로 첨부한다.
+  const addManualBook = async () => {
+    if (!user || !bookQuery.trim()) return;
+    setManualBusy(true);
+    try {
+      const { data, error } = await supabase
+        .from('books')
+        .insert({
+          title: bookQuery.trim(),
+          author: manualAuthor.trim(),
+          mode: 'give' as BookMode,
+          allow_give: true,
+          condition: 'good',
+          is_public: false,
+          community_id: communityId,
+          owner_id: user.id,
+        } as never)
+        .select('id, title, author, cover_url, mode, condition')
+        .single();
+      if (error || !data) { toast.error('책 등록에 실패했어요.'); return; }
+      const created = data as PostBook;
+      // 커뮤니티 책장에도 보이도록 '공개'로 지정
+      await supabase
+        .from('book_community_visibility' as never)
+        .upsert({ book_id: created.id, community_id: communityId, visible: true } as never);
+      setCommunityBooks((prev) => [created, ...prev]);
+      setSelectedBook(created);
+      setShowBookSearch(false);
+      setManualOpen(false);
+      setManualAuthor('');
+      toast.success('책을 등록해 연결했어요.');
+    } catch {
+      toast.error('책 등록에 실패했어요.');
+    } finally {
+      setManualBusy(false);
+    }
   };
 
   const fetchPosts = async () => {
@@ -477,14 +564,12 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
   return (
     <div className="h-full flex flex-col">
           {/* Header */}
-          <header className={`${embedded ? '' : 'header-safe'} flex items-center gap-3 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md`}>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-muted transition-colors">
-              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+          {/* 헤더는 '커뮤니티 책장'(CommunityShelfPanel)과 같은 톤 — 한 줄, 같은 폰트 크기/두께 */}
+          <header className={`${embedded ? '' : 'header-safe'} flex items-center gap-2 px-4 h-14 box-content border-b border-border shrink-0 bg-background/80 backdrop-blur-md`}>
+            <button onClick={onClose} aria-label="뒤로" className="tap-44 p-1 -m-1 text-muted-foreground">
+              <ArrowLeft className="w-5 h-5" />
             </button>
-            <div>
-              <p className="text-[13px] text-muted-foreground uppercase tracking-widest leading-none">{communityName}</p>
-              <h2 className="font-bold text-foreground text-base leading-tight">게시판</h2>
-            </div>
+            <span className="text-sm font-medium truncate">{communityName} 게시판</span>
           </header>
 
           {/* Post composer */}
@@ -525,13 +610,13 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
                       className="pl-9 h-9 text-sm rounded-xl bg-secondary border-border"
                     />
                   </div>
-                  {(bookResults.length > 0 || searchingBooks) && (
+                  {bookQuery.trim() && (
                     <div className="mt-1 bg-card border border-border rounded-xl overflow-hidden shadow-md">
                       {searchingBooks ? (
                         <div className="flex justify-center py-3">
                           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                         </div>
-                      ) : (
+                      ) : bookResults.length > 0 ? (
                         bookResults.map(b => (
                           <button
                             key={b.id}
@@ -551,9 +636,37 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
                             </div>
                           </button>
                         ))
-                      )}
-                      {!searchingBooks && bookQuery.trim() && bookResults.length === 0 && (
-                        <p className="text-xs text-muted-foreground text-center py-3">검색 결과가 없습니다</p>
+                      ) : manualOpen ? (
+                        // 결과 없음 → 직접 등록(제목은 검색어 사용, 저자만 입력)
+                        <div className="p-3 space-y-2">
+                          <p className="text-xs text-muted-foreground">
+                            <span className="font-medium text-foreground">"{bookQuery.trim()}"</span> 직접 등록
+                          </p>
+                          <Input
+                            value={manualAuthor}
+                            onChange={e => setManualAuthor(e.target.value)}
+                            placeholder="저자 (선택)"
+                            className="h-9 text-sm rounded-xl bg-secondary border-border"
+                          />
+                          <div className="flex gap-2">
+                            <Button size="sm" onClick={addManualBook} disabled={manualBusy} className="flex-1 rounded-xl gap-1.5">
+                              {manualBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <BookPlus className="w-3.5 h-3.5" />}
+                              등록하고 연결
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setManualOpen(false)} className="rounded-xl">취소</Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="px-3 py-3 space-y-2 text-center">
+                          <p className="text-xs text-muted-foreground">검색 결과가 없습니다</p>
+                          <button
+                            onClick={() => setManualOpen(true)}
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary"
+                          >
+                            <BookPlus className="w-3.5 h-3.5" />
+                            "{bookQuery.trim()}" 직접 등록
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}

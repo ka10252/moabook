@@ -411,7 +411,7 @@ export const WishlistPage = () => {
       {/* ChatModal은 h-full이라 fixed 오버레이로 감싸야 한다. 안 감싸면 페이지 흐름에
           인라인으로 붙어, 위시 목록 아래로 스크롤해야 보이던 문제가 있었다(F6). */}
       {chatOpen && (
-        <div data-ptr-ignore className="fixed inset-x-0 top-0 bottom-14 z-[45] bg-background overflow-hidden">
+        <div data-ptr-ignore className="fixed inset-x-0 top-0 bottom-[calc(3.5rem+var(--safe-bottom))] z-[45] bg-background overflow-hidden">
           <div className="h-full max-w-[520px] mx-auto w-full">
             <ChatModal
               isOpen
