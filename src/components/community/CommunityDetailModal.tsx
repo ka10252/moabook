@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Users, Crown, Trash2, UserMinus, Loader2, Pencil, BookOpen, Lock, LayoutList, Link2, Check, Bell, Home, LogOut } from 'lucide-react';
+import { SITE } from '@/lib/nativeShare';
 import { useNavigate } from 'react-router-dom';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
@@ -320,7 +321,7 @@ export const CommunityDetailModal = ({
       token = data as string;
       setInviteToken(token);
     }
-    const url = `${window.location.origin}/?invite=${token}`;
+    const url = `${SITE}/?invite=${token}`;
     // 책 공유와 같은 포맷: 문구 위, URL 맨 아래.
     const text = `<${community.name}> 커뮤니티에 초대합니다\n모아북에서 이웃과 함께 책을 나눠요\n\n${url}`;
     await navigator.clipboard.writeText(text);

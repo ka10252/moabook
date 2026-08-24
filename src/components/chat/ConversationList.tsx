@@ -18,6 +18,17 @@ const SPECIAL_PREFIX_MAP: Record<string, string> = {
 
 const formatLastMessage = (content: string | undefined): string => {
   if (!content) return '메시지 없음';
+  // 이미지: [IMAGE:url] → 코드 대신 사람이 읽는 문구
+  if (content.startsWith('[IMAGE:')) return '사진을 보냈어요';
+  // 위시 보유 카드: [위시 보유:modes] 제목 · 저자 [WISHCOVER:url] → 첫 문구로 보여준다
+  if (content.startsWith('[위시 보유')) {
+    const body = content
+      .replace(/^\[위시 보유(?::[\w,]+)?\]\s*/, '')
+      .replace(/\s*\[WISHCOVER:[^\]]*\]/, '')
+      .trim();
+    const title = body.split(' · ')[0] || body;
+    return `위시리스트의 <${title}>을 보유하고 있어요`;
+  }
   for (const [prefix, label] of Object.entries(SPECIAL_PREFIX_MAP)) {
     if (content.startsWith(prefix)) return label;
   }

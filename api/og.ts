@@ -58,21 +58,19 @@ export default async function handler(req: Request) {
   const tag = (t: string) =>
     h('div', {
       style: {
-        display: 'flex', backgroundColor: '#2f6b4f', color: '#ffffff', fontSize: '26px', fontWeight: 700,
-        padding: '7px 22px', borderRadius: '999px',
+        display: 'flex', backgroundColor: '#2f6b4f', color: '#ffffff', fontSize: '34px', fontWeight: 700,
+        padding: '10px 28px', borderRadius: '999px',
       },
     }, t);
 
   const right = h('div', {
-    style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', marginLeft: '60px', flex: 1 },
+    style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', marginLeft: '64px', flex: 1 },
   },
     modes.length
-      ? h('div', { style: { display: 'flex', gap: '12px', marginBottom: '24px' } }, ...modes.map(tag))
+      ? h('div', { style: { display: 'flex', gap: '14px', marginBottom: '30px' } }, ...modes.map(tag))
       : null,
-    h('div', { style: { fontSize: '64px', fontWeight: 700, color: '#20241f', lineHeight: 1.12, display: 'flex' } }, b.title),
-    h('div', { style: { fontSize: '34px', color: '#6d7268', marginTop: '14px', display: 'flex' } }, b.author || ''),
-    h('div', { style: { fontSize: '27px', color: '#2f6b4f', fontWeight: 700, marginTop: '34px', display: 'flex' } },
-      'MOA에서 빌리거나 나눠 받으세요'),
+    h('div', { style: { fontSize: '82px', fontWeight: 700, color: '#20241f', lineHeight: 1.1, display: 'flex' } }, b.title),
+    h('div', { style: { fontSize: '46px', color: '#6d7268', marginTop: '20px', display: 'flex' } }, b.author || ''),
   );
 
   const root = h('div', {

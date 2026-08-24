@@ -1445,6 +1445,11 @@ export const Bookshelf = ({
           if (error) toast.error('업데이트에 실패했습니다');
         }}
         currentUserId={user?.id}
+        onOpenBook={(bookId) => {
+          // '이 책을 가진 다른 이웃' → 그 책 상세로 이동(#1)
+          const b = allBooks.find((x) => x.id === bookId);
+          if (b) setSelectedBook(b);
+        }}
       />
 
       <EditBookModal

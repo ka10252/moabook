@@ -1,6 +1,7 @@
 import { isNative } from '@/lib/native';
 
-const SITE = 'https://moabook.vercel.app';
+// 공유 링크는 항상 배포 도메인으로 — 네이티브에서 window.location.origin은 capacitor://localhost 라 링크가 깨진다.
+export const SITE = 'https://moabook.vercel.app';
 
 /**
  * 책 한 권 공유하기.

@@ -42,6 +42,8 @@ interface BookDetailWithActionsProps {
   myBorrowCount?: number;
   /** 반납 직후 "리뷰 남기기"로 들어온 경우 리뷰 입력창을 펼친 채로 연다 */
   openReviewForm?: boolean;
+  /** '이 책을 가진 다른 이웃' 클릭 → 그 사람의 책 상세로 이동 */
+  onOpenBook?: (bookId: string) => void;
 }
 
 interface SiblingBook {
@@ -70,6 +72,7 @@ export const BookDetailWithActions = ({
   myBookCount,
   myBorrowCount,
   openReviewForm,
+  onOpenBook,
 }: BookDetailWithActionsProps) => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -126,12 +129,13 @@ export const BookDetailWithActions = ({
     if (!book) return;
     supabase
       .from('books')
-      .select('id, status, mode, owner_id, profile:profiles!books_owner_id_fkey(nickname, avatar_url)')
+      .select('id, status, mode, owner_id, hidden_at, profile:profiles!books_owner_id_fkey(nickname, avatar_url)')
       .ilike('title', book.title)
       .ilike('author', book.author)
       .neq('id', book.id)
       .eq('is_public', true)
       .neq('status', 'sold')
+      .is('hidden_at', null) // 관리자가 숨긴 책은 '이 책 가진 이웃'에 뜨면 안 된다(#1)
       .then(({ data }) => {
         if (!data) return;
         setSiblingBooks(data.map((row: any) => ({
@@ -453,7 +457,12 @@ export const BookDetailWithActions = ({
                     <p className="eyebrow mb-2.5">이 책을 가진 다른 이웃 ({siblingBooks.length})</p>
                     <div className="space-y-2">
                       {siblingBooks.map((sibling) => (
-                        <div key={sibling.id} className="bg-muted/60 rounded-xl p-3 flex items-center gap-3">
+                        <div
+                          key={sibling.id}
+                          role="button"
+                          onClick={() => onOpenBook?.(sibling.id)}
+                          className="bg-muted/60 rounded-xl p-3 flex items-center gap-3 cursor-pointer hover:bg-muted transition-colors"
+                        >
                           <Avatar className="w-8 h-8 shrink-0">
                             <AvatarImage src={sibling.owner?.avatar_url || undefined} />
                             <AvatarFallback className="text-xs bg-primary/10 text-primary">
@@ -475,7 +484,7 @@ export const BookDetailWithActions = ({
                           {sibling.status === 'available' && currentUserId && sibling.owner_id !== currentUserId && (
                             <button
                               className="text-[13px] px-2.5 py-1.5 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shrink-0"
-                              onClick={() => tryRequest(sibling.owner_id, sibling.id, sibling.mode)}
+                              onClick={(e) => { e.stopPropagation(); tryRequest(sibling.owner_id, sibling.id, sibling.mode); }}
                             >
                               요청
                             </button>

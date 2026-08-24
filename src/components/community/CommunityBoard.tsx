@@ -376,7 +376,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
         .from('books')
         .insert({
           title: r.title, author: r.author || '', cover_url: r.cover ?? null,
-          mode: 'give' as BookMode, allow_give: true, condition: 'good',
+          mode: 'give' as BookMode, allow_give: true, condition: 'A',
           is_public: false, community_id: communityId, owner_id: user.id,
         } as never)
         .select('id, title, author, cover_url, mode, condition')
@@ -406,7 +406,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
           author: manualAuthor.trim(),
           mode: 'give' as BookMode,
           allow_give: true,
-          condition: 'good',
+          condition: 'A',
           is_public: false,
           community_id: communityId,
           owner_id: user.id,
