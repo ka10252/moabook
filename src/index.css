@@ -339,10 +339,11 @@
   .header-safe {
     padding-top: var(--safe-top);
   }
-  /* 인앱 토스트(Sonner) — 상단바/노치 아래로. 헤더와 같은 --safe-top 기준.
+  /* 인앱 토스트(Sonner) — 상단바/노치 + 앱 헤더 아래로 충분히 내린다.
+     예전 +16px 은 노치 바로 밑이라 너무 최상단이었다 → 헤더 높이만큼 더 내린다.
      Sonner offset prop은 calc 문자열을 무시해서 여기서 top을 직접 오버라이드한다. */
   [data-sonner-toaster][data-y-position='top'] {
-    top: calc(var(--safe-top) + 16px) !important;
+    top: calc(var(--safe-top) + 4.25rem) !important;
   }
   /* 앱 헤더(3rem = h-12) 아래에 붙는 sticky 요소.
      ⚠️ 헤더 높이를 바꾸면 여기도 같이 바꿔야 한다 — 안 맞으면 sticky 바가 헤더에 가리거나 뜬다. */

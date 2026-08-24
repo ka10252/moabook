@@ -14,7 +14,7 @@ import { isNative, isIOS } from '@/lib/native';
  */
 export const canUseNativePush = isNative && isIOS;
 
-export type NativePushResult = 'granted' | 'denied' | 'needs-login' | 'error';
+export type NativePushResult = 'granted' | 'denied' | 'needs-login' | 'no-token' | 'error';
 
 /** 토큰이 도착하기를 기다린다 — 등록 요청과 토큰 수신이 비동기로 갈린다 */
 const TOKEN_TIMEOUT_MS = 10000;
@@ -43,7 +43,8 @@ export async function enableNativePush(userId: string | undefined): Promise<Nati
     void PushNotifications.register();
   });
 
-  if (!token) return 'error';
+  // 토큰을 못 받음 = APNs 등록 실패(권한/엔타이틀먼트/네트워크). DB 저장 실패와 구분한다.
+  if (!token) return 'no-token';
 
   const { error } = await supabase.from('push_subscriptions').upsert(
     {
@@ -54,7 +55,11 @@ export async function enableNativePush(userId: string | undefined): Promise<Nati
     } as never,
     { onConflict: 'user_id,endpoint' },
   );
-  if (error) return 'error';
+  if (error) {
+    // 원인 파악용 — 어떤 계정에서 왜 실패했는지 남긴다(채널 컬럼 미적용/RLS 등).
+    console.error('[push] push_subscriptions upsert 실패:', error.message, error);
+    return 'error';
+  }
   return 'granted';
 }
 

@@ -36,6 +36,7 @@ export type PushResult =
   | 'not-configured' // 권한은 받았지만 푸시 서버 키(VAPID)가 아직 없음
   | 'unsupported' // 이 브라우저/환경은 푸시 자체가 불가
   | 'no-service-worker' // 서비스 워커가 뜨지 않았다 (푸시는 SW 위에서만 동작한다)
+  | 'no-token' // 앱: 권한은 됐지만 APNs 기기 토큰을 못 받음(엔타이틀먼트/네트워크)
   | 'error';
 
 /**
@@ -101,6 +102,7 @@ export const usePushNotifications = () => {
         if (r === 'granted') { setIsSubscribed(true); setPermission('granted'); return 'granted'; }
         if (r === 'denied') { setPermission('denied'); return 'denied'; }
         if (r === 'needs-login') return 'needs-login';
+        if (r === 'no-token') return 'no-token';
         return 'error';
       } finally { setLoading(false); }
     }
@@ -232,7 +234,9 @@ export const pushResultMessage = (result: PushResult): string => {
       return '이 브라우저에서는 알림을 받을 수 없어요.';
     case 'no-service-worker':
       return '알림 준비에 실패했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.';
+    case 'no-token':
+      return '기기 알림 토큰을 받지 못했어요. (Wi-Fi/데이터 연결 확인 후 다시 시도)';
     default:
-      return '알림을 켜지 못했어요. 잠시 후 다시 시도해주세요.';
+      return '알림 설정 저장에 실패했어요. 잠시 후 다시 시도해주세요.';
   }
 };
