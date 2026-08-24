@@ -11,6 +11,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
+    // MARK: - Push Notifications (APNs)
+    // ⚠️ Capacitor Push Notifications 플러그인 필수 코드. 이 두 메서드가 없으면
+    //    register() 후 iOS가 이 AppDelegate로 토큰을 넘겨줘도 플러그인으로 전달이 안 돼
+    //    JS 'registration' 이벤트가 영영 안 오고 타임아웃(no-token)으로 실패한다.
+    //    (공식 문서: capacitorjs.com/docs/apis/push-notifications#ios)
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+
     func applicationWillResignActive(_ application: UIApplication) {
         // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
         // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.

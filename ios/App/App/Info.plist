@@ -21,7 +21,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>8</string>
 	<!-- 표준 암호화(HTTPS)만 사용 → 수출규정 면제. 업로드 때마다 뜨는 암호화 질문을 없앤다. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
