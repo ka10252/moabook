@@ -321,8 +321,8 @@ export const CommunityDetailModal = ({
       setInviteToken(token);
     }
     const url = `${window.location.origin}/?invite=${token}`;
-    // 책 공유와 같은 포맷: URL 다음 빈 줄로 문구 구분.
-    const text = `${url}\n\n<${community.name}> 커뮤니티에 초대합니다\n모아북에서 이웃과 함께 책을 나눠요`;
+    // 책 공유와 같은 포맷: 문구 위, URL 맨 아래.
+    const text = `<${community.name}> 커뮤니티에 초대합니다\n모아북에서 이웃과 함께 책을 나눠요\n\n${url}`;
     await navigator.clipboard.writeText(text);
     setInviteCopied(true);
     toast.success('초대 링크가 복사됐어요!');

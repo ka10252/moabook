@@ -14,19 +14,19 @@ export type ShareResult = 'shared' | 'copied' | 'cancelled' | 'failed';
 
 export async function shareBook(book: { id: string; title: string; author: string }): Promise<ShareResult> {
   const url = `${SITE}/?book=${book.id}`;
-  // URL 다음에 빈 줄을 넣어 링크와 문구를 확실히 구분한다(요청).
-  //   URL
-  //   (빈 줄)
-  //   제목 저자
+  // 문구를 위, URL을 맨 아래로. 그 사이에 빈 줄로 구분(요청).
+  //   <제목> - 저자
   //   모아북에서 이 책을 빌릴 수 있어요
-  // ⚠️ url 을 text 에 직접 넣고 share 의 url 필드는 안 넘긴다 — 넘기면 OS가 제 방식대로
-  //    (빈 줄 없이) 붙여버려 포맷이 깨진다. 링크 미리보기는 text 안 URL로도 뜬다.
-  const shareText = `${url}\n\n<${book.title}> - ${book.author}\n모아북에서 이 책을 빌릴 수 있어요`;
+  //   (빈 줄)
+  //   URL
+  // ⚠️ share 의 title/url 필드는 안 넘긴다 — 넘기면 카톡이 title을 URL 앞에 붙이거나
+  //    URL을 제 방식대로 배치해 포맷이 깨진다. 링크 미리보기는 text 안 URL로도 뜬다.
+  const shareText = `<${book.title}> - ${book.author}\n모아북에서 이 책을 빌릴 수 있어요\n\n${url}`;
 
   if (isNative) {
     try {
       const { Share } = await import('@capacitor/share');
-      await Share.share({ title: book.title, text: shareText, dialogTitle: '책 공유하기' });
+      await Share.share({ text: shareText, dialogTitle: '책 공유하기' });
       return 'shared';
     } catch (err) {
       // 시트를 닫아도 예외로 온다 — 실패와 구분한다
@@ -38,7 +38,7 @@ export async function shareBook(book: { id: string; title: string; author: strin
   // 웹: Web Share 는 https + 사용자 제스처에서만 된다. 데스크톱 브라우저엔 대개 없다.
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
-      await navigator.share({ title: book.title, text: shareText });
+      await navigator.share({ text: shareText });
       return 'shared';
     } catch (err) {
       if (/abort/i.test(String((err as { name?: string })?.name ?? err))) return 'cancelled';
