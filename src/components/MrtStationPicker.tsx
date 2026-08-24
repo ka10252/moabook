@@ -17,10 +17,20 @@ interface Props {
  * 아무것도 안 쳤을 때는 권역별로 묶어 보여줘서 "우리 동네가 어디쯤" 감이 오게 한다.
  * 영문·한글·노선코드 어느 걸로 쳐도 걸리게 한다 — Clementi / 클레멘티 / EW 다 통한다.
  */
-export function MrtStationPicker({ value, onChange, placeholder = '역 이름으로 검색 (예: Clementi, 클레멘티)', disabled }: Props) {
+export function MrtStationPicker({ value, onChange, placeholder = 'MRT 이름 검색', disabled }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // 열릴 때 픽커를 스크롤 영역 위쪽으로 끌어올린다 — 안 그러면 모바일 키보드가
+  // 입력창 아래 드롭다운을 가려서 역을 못 고른다. 키보드 애니메이션(약 250ms) 뒤에 실행.
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      wrapRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 280);
+    return () => clearTimeout(t);
+  }, [open]);
   const selected = getStation(value);
 
   // 바깥을 누르면 닫는다. 목록이 열린 채로 폼을 제출하면 뒤 내용이 가려져 헷갈린다.
@@ -66,7 +76,7 @@ export function MrtStationPicker({ value, onChange, placeholder = '역 이름으
   };
 
   return (
-    <div className="relative" ref={wrapRef}>
+    <div className="relative" ref={wrapRef} style={{ scrollMarginTop: 'calc(var(--safe-top, 0px) + 4.5rem)' }}>
       {selected && !open ? (
         <button
           type="button"

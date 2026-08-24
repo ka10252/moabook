@@ -400,7 +400,7 @@ export const AuthPage = forwardRef<HTMLDivElement>((_, ref) => {
                 {residence === 'yes' && (
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <span>집에서 가까운 역 <span className="text-primary">*</span></span>
+                      <span>집에서 가까운 MRT <span className="text-primary">*</span></span>
                     </div>
                     <MrtStationPicker value={station} onChange={setStation} />
                     <p className="text-[11px] text-faint pl-1">

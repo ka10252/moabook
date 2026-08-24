@@ -214,6 +214,12 @@ const Index = () => {
   const onboardingParam = searchParams.has('onboarding');
   const inviteToken = searchParams.get('invite');
 
+  // 온보딩은 '프로필 설정 완료(moa:profile-setup-done)' 신호 뒤에 뜬다.
+  // 프로필이 비어 있는 신규 유저(구글 로그인 등)는 ProfileSetupModal 을 먼저 채우고
+  // '시작하기'를 눌러야 온보딩이 시작된다 → 설정 화면과 온보딩이 동시에 뜨는 혼란 방지(#1).
+  // 이미 프로필이 완성된 경우(이메일 가입·기존 유저)엔 ProfileSetupModal 이 곧바로
+  // done 을 쏘므로 지연 없이 온보딩이 뜬다.
+  // (예전 '닉네임을 정해주세요' 토스트 + 프로필 탭 이동은 ProfileSetupModal 로 대체되어 제거함)
   useEffect(() => {
     // ?onboarding=1 → 로그인 여부와 무관하게 온보딩을 다시 볼 수 있다 (검수·디자인 확인용)
     if (onboardingParam) {
@@ -228,33 +234,16 @@ const Index = () => {
 
     const accountAgeMs = Date.now() - new Date(user.created_at).getTime();
     const isNewUser = accountAgeMs < 24 * 60 * 60 * 1000; // 24시간 이내 가입
+    if (!isNewUser) { localStorage.setItem(key, '1'); return; }
 
-    // 신규 유저면 온보딩을 띄우되, "띄우는 즉시" 본 것으로 표시한다.
-    // (완료 때만 표시하면 중간에 닫거나 재진입 시 24시간 내내 다시 떠서 매번 나오는 버그)
-    if (isNewUser) setShowOnboarding(true);
-    localStorage.setItem(key, '1');
+    const onReady = () => {
+      if (localStorage.getItem(key)) return;
+      setShowOnboarding(true);
+      localStorage.setItem(key, '1');
+    };
+    window.addEventListener('moa:profile-setup-done', onReady);
+    return () => window.removeEventListener('moa:profile-setup-done', onReady);
   }, [user?.id, onboardingParam]);
-
-  /**
-   * 구글로 막 가입한 사람은 닉네임이 없다.
-   *
-   * 프로필 생성 트리거가 임시 닉네임(`User_abc12345`)을 넣어주는데, 그대로 두면
-   * 서가·채팅에 그 이름이 그대로 뜬다. 그 모양이면 한 번은 정하게 해야 한다.
-   * (이메일 가입은 폼에서 닉네임을 받으므로 여기 안 걸린다)
-   */
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase.from('profiles').select('nickname').eq('id', user.id).single();
-      if (cancelled || !data) return;
-      if (/^User_[0-9a-f]{8}$/i.test(data.nickname ?? '')) {
-        goToTab('profile');
-        toast.info('닉네임을 정해주세요', { description: '이웃에게 이 이름으로 보여요.' });
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [user?.id, goToTab]);
 
   // 커뮤니티 초대 링크: ?invite=TOKEN
   //

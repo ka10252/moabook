@@ -35,10 +35,14 @@ export const ProfileSetupModal = () => {
         .eq('id', user.id)
         .maybeSingle();
       if (!alive) return;
-      // 닉네임과 지역(역/구) 중 하나라도 비어 있으면 설정이 필요하다.
-      const incomplete = !data?.nickname?.trim() || (!data?.mrt_station && !data?.district);
+      // 닉네임/지역(역·구) 중 하나라도 비었거나, 트리거가 넣는 임시 닉네임(User_xxxxxxxx)이면 설정 필요.
+      const isTemp = /^User_[0-9a-f]{8}$/i.test(data?.nickname ?? '');
+      const incomplete = !data?.nickname?.trim() || isTemp || (!data?.mrt_station && !data?.district);
       setNeeded(incomplete);
-      if (data?.nickname) setNickname(data.nickname);
+      // 임시 닉네임은 사용자가 정하도록 비워서 보여준다.
+      if (data?.nickname && !isTemp) setNickname(data.nickname);
+      // 설정이 필요없으면(=이미 완성) 바로 '완료'를 알려 온보딩이 이어서 뜨게 한다.
+      if (!incomplete) window.dispatchEvent(new Event('moa:profile-setup-done'));
     })();
     return () => { alive = false; };
   }, [user?.id]);
@@ -77,6 +81,8 @@ export const ProfileSetupModal = () => {
       }
       toast.success('환영해요! 설정을 마쳤어요.');
       setNeeded(false);
+      // 프로필 설정 완료 → 사용설명 온보딩을 이제 시작한다(#1 순서).
+      window.dispatchEvent(new Event('moa:profile-setup-done'));
     } catch {
       toast.error('저장에 실패했어요. 잠시 후 다시 시도해주세요.');
     } finally {
@@ -91,7 +97,7 @@ export const ProfileSetupModal = () => {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="min-h-full flex flex-col justify-center max-w-md mx-auto w-full px-6 py-10"
+        className="min-h-full flex flex-col max-w-md mx-auto w-full px-6"
         style={{ paddingTop: 'calc(var(--safe-top) + 2.5rem)', paddingBottom: 'calc(var(--safe-bottom) + 2.5rem)' }}
       >
         <p className="eyebrow">ONE LAST STEP</p>
@@ -146,7 +152,7 @@ export const ProfileSetupModal = () => {
           {residence === 'yes' && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span>집에서 가까운 역 <span className="text-primary">*</span></span>
+                <span>집에서 가까운 MRT <span className="text-primary">*</span></span>
               </div>
               <MrtStationPicker value={station} onChange={setStation} />
               <p className="text-[11px] text-faint pl-1">
