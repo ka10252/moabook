@@ -79,7 +79,7 @@ const NotifSetupCard = () => {
           /* 네이티브: 텔레그램 없이 앱 알림 설정 안내만 */
           <button onClick={enablePush} disabled={loading}
             className="flex-1 h-9 rounded-lg bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-70">
-            <Bell className="w-3.5 h-3.5" /> 앱 알림 켜기
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Bell className="w-3.5 h-3.5" /> 앱 알림 켜기</>}
           </button>
         ) : (
           <>

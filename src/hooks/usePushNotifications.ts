@@ -8,6 +8,7 @@ import {
   enableNativePush,
   disableNativePush,
   hasNativePush,
+  lastNativePushError,
 } from '@/lib/nativePush';
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
@@ -235,7 +236,7 @@ export const pushResultMessage = (result: PushResult): string => {
     case 'no-service-worker':
       return '알림 준비에 실패했어요. 페이지를 새로고침한 뒤 다시 시도해주세요.';
     case 'no-token':
-      return '기기 알림 토큰을 받지 못했어요. (Wi-Fi/데이터 연결 확인 후 다시 시도)';
+      return `기기 알림 토큰을 받지 못했어요${lastNativePushError ? `: ${lastNativePushError.slice(0, 90)}` : ' (Wi-Fi/데이터 확인 후 다시 시도)'}`;
     default:
       return '알림 설정 저장에 실패했어요. 잠시 후 다시 시도해주세요.';
   }

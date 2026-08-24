@@ -17,7 +17,10 @@ export const canUseNativePush = isNative && isIOS;
 export type NativePushResult = 'granted' | 'denied' | 'needs-login' | 'no-token' | 'error';
 
 /** 토큰이 도착하기를 기다린다 — 등록 요청과 토큰 수신이 비동기로 갈린다 */
-const TOKEN_TIMEOUT_MS = 10000;
+const TOKEN_TIMEOUT_MS = 15000;
+
+/** 마지막 등록 실패 사유(진단용) — 'no-token' 토스트에 붙여 원인을 보여준다. */
+export let lastNativePushError = '';
 
 export async function enableNativePush(userId: string | undefined): Promise<NativePushResult> {
   if (!canUseNativePush) return 'error';
@@ -32,20 +35,28 @@ export async function enableNativePush(userId: string | undefined): Promise<Nati
   // ⚠️ Capacitor 8 의 addListener 는 Promise다 — **await 로 리스너 부착을 보장한 뒤**
   //    register() 를 불러야 한다. 예전엔 부착 전에 register() 가 먼저 나가
   //    'registration' 이벤트를 놓쳐 10초 타임아웃 → no-token(“네트워크 확인”)으로 실패했다.
+  lastNativePushError = '';
   let regHandle: { remove: () => void } | undefined;
   let errHandle: { remove: () => void } | undefined;
   const token = await new Promise<string | null>(async (resolve) => {
-    const timer = setTimeout(() => resolve(null), TOKEN_TIMEOUT_MS);
+    const timer = setTimeout(() => { lastNativePushError = '시간 초과(APNs 응답 없음)'; resolve(null); }, TOKEN_TIMEOUT_MS);
     regHandle = await PushNotifications.addListener('registration', (t) => {
       clearTimeout(timer);
       resolve(t.value);
     });
     errHandle = await PushNotifications.addListener('registrationError', (e) => {
       clearTimeout(timer);
+      lastNativePushError = String((e as { error?: string })?.error ?? JSON.stringify(e));
       console.error('[push] registrationError:', e);
       resolve(null);
     });
-    await PushNotifications.register();
+    try {
+      await PushNotifications.register();
+    } catch (e) {
+      clearTimeout(timer);
+      lastNativePushError = String((e as { message?: string })?.message ?? e);
+      resolve(null);
+    }
   });
   // 리스너가 쌓이면 다음 시도에서 오작동한다 — 매번 정리한다.
   regHandle?.remove();
