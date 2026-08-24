@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <style>
+    body { margin: 0; }
+    a { color: #F26A4B; } a:hover { color: #D4553A; }
+    .u-label { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: #57524A; margin-bottom: 7px; }
+    .u-field { height: 44px; background: #FBF8F1; border: 1px solid #E2DACA; border-radius: 12px; display: flex; align-items: center; padding: 0 13px; gap: 9px; font-size: 12px; }
+    .u-mini { border-radius: 3px; box-shadow: inset -3px 0 5px rgba(0,0,0,.2), inset 2px 0 2px rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; }
+  </style>
+</helmet>
+
+<div style="width: 430px; height: 932px; background: #F4F1EA; color: #1A1813; overflow: hidden; position: relative; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif;">
+
+  <div style="height: 59px; flex: none;"></div>
+
+  <div style="flex: 1 1 auto; padding: 20px 20px 0; overflow: hidden;">
+    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.3em; color: #A39D90; text-transform: uppercase;">Add a book</div>
+    <div style="font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 30px; line-height: 1; letter-spacing: -0.02em; margin-top: 5px;">책 등록하기</div>
+
+    <div style="margin-top: 20px;">
+      <div class="u-label">책 제목</div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="u-mini" style="width: 36px; height: 48px; background: #63795B;"></div>
+        <div class="u-field" style="flex: 1;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <span style="color: #1A1813; font-weight: 500;">불편한</span>
+          <span style="width: 1px; height: 15px; background: #1A1813; margin-left: -6px;"></span>
+        </div>
+      </div>
+
+      <!-- 자동완성 -->
+      <div style="margin-top: 8px; background: #FBF8F1; border: 1px solid #E2DACA; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 34px -18px rgba(90,70,40,.45);">
+        <div style="display: flex; align-items: center; gap: 11px; padding: 10px 13px; background: #EFE9DB;">
+          <div class="u-mini" style="width: 40px; height: 56px; background: #63795B; color: #F4EDE0; font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 9px; text-align: center; line-height: 1.15; padding: 4px;">불편한<br>편의점</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 15px; font-weight: 500; line-height: 1.25;">불편한 편의점</div>
+            <div style="font-size: 13px; color: #57524A; margin-top: 2px;">김호연 · 나무옆의자</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 11px; padding: 10px 13px; border-top: 1px solid #EBE4D5;">
+          <div class="u-mini" style="width: 40px; height: 56px; background: #B98C55; color: #F4EDE0; font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 9px; text-align: center; line-height: 1.15; padding: 4px;">불편한<br>편의점 2</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 15px; font-weight: 500; line-height: 1.25;">불편한 편의점 2</div>
+            <div style="font-size: 13px; color: #57524A; margin-top: 2px;">김호연 · 나무옆의자</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 11px; padding: 10px 13px; border-top: 1px solid #EBE4D5;">
+          <div class="u-mini" style="width: 40px; height: 56px; background: #4E627B; color: #F4EDE0; font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 9px; text-align: center; line-height: 1.15; padding: 4px;">불편한<br>사람들</div>
+          <div style="min-width: 0;">
+            <div style="font-size: 15px; font-weight: 500; line-height: 1.25;">불편한 사람들</div>
+            <div style="font-size: 13px; color: #57524A; margin-top: 2px;">아드리안 텐 부메르</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 5px; font-size: 13px; color: #57524A; margin-top: 10px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F26A4B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+        표지 · 저자 · 소개가 저절로 채워집니다
+      </div>
+    </div>
+
+    <!-- 거래 방식 -->
+    <div style="margin-top: 20px;">
+      <div class="u-label">어떻게 나눌까요</div>
+      <div style="display: flex; gap: 7px;">
+        <div style="flex: 1; height: 38px; border-radius: 999px; background: #F26A4B; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;">빌려주기</div>
+        <div style="flex: 1; height: 38px; border-radius: 999px; background: #E8E1D2; color: #57524A; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center;">나눔</div>
+        <div style="flex: 1; height: 38px; border-radius: 999px; background: #E8E1D2; color: #57524A; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center;">판매</div>
+      </div>
+    </div>
+
+    <!-- 사진 -->
+    <div style="margin-top: 18px;">
+      <div class="u-label">내 책 사진 (선택)</div>
+      <div style="height: 92px; border: 1px dashed #C9C0AE; border-radius: 14px; background: #FBF8F1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>
+        <div style="font-size: 12px; color: #57524A; font-weight: 500;">사진 찍기 · 앨범에서 고르기</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px; height: 50px; border-radius: 999px; background: #F26A4B; color: #FFFFFF; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center;">책장에 올리기</div>
+  </div>
+
+  <!-- 하단 5탭 — 등록 활성 -->
+  <div style="flex: none; height: 82px; background: rgba(250,247,240,.94); border-top: 1px solid #E2DACA; display: flex; align-items: center; justify-content: space-around; padding: 0 8px 30px; box-sizing: border-box;">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
+      <span style="font-size: 11px; font-weight: 500;">책장</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      <span style="font-size: 11px; font-weight: 500;">위시리스트</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #F26A4B;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>
+      <span style="font-size: 11px; font-weight: 700;">등록</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+      <span style="font-size: 11px; font-weight: 500;">커뮤니티</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      <span style="font-size: 11px; font-weight: 500;">프로필</span>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

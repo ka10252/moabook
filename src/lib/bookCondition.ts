@@ -26,6 +26,7 @@ export const CONDITIONS: ConditionMeta[] = [
   { value: 'S', label: '새 책', level: 4, good: true },
   { value: 'A', label: '양호', level: 3, good: true },
   { value: 'B', label: '보통', level: 2, good: false },
+  { value: 'C', label: '낡음/오염있음', level: 1, good: false },
 ];
 
 const BY_VALUE = new Map(CONDITIONS.map((c) => [c.value, c]));

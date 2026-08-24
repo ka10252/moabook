@@ -6,7 +6,8 @@ interface ConditionSelectorProps {
   onChange: (condition: BookCondition) => void;
 }
 
-/** 네 칸을 한 줄에. '사용감 많음'이 길어서 break-keep으로 단어를 안 쪼갠다(OptionButton). */
+/** 네 칸을 한 줄에. '낡음/오염있음'이 길어 좁은 칸에선 슬래시에서 줄바꿈되고,
+ *  grid stretch로 네 버튼 높이가 같아진다(OptionButton). */
 export const ConditionSelector = ({ value, onChange }: ConditionSelectorProps) => (
   <div className="space-y-2">
     <p className="text-[13px] font-bold tracking-wide text-muted-foreground">상태</p>

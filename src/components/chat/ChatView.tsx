@@ -66,6 +66,9 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
   const [showAcceptModal, setShowAcceptModal] = useState(false);
   const [showReturnModal, setShowReturnModal] = useState(false);
   const [acceptRequestType, setAcceptRequestType] = useState<TransactionType>('rent');
+  // 수락 팝업 문구/동작은 '지금 수락하는 요청'의 종류를 따라야 한다.
+  // 예전엔 책의 DB mode를 봤는데, 나눔 책인데도 판매로 뜨는 문제가 있었다.
+  const [acceptMode, setAcceptMode] = useState<'rent' | 'sell' | 'give'>('rent');
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<{
     id: string;
@@ -729,6 +732,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
                             if (bookInfo) {
                               setSelectedBookId(bookInfo.id);
                               setAcceptRequestType(parsed.transactionType);
+                              setAcceptMode(parsed.mode);
                               setShowAcceptModal(true);
                             }
                           }}
@@ -1042,13 +1046,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
             id: conversation.other_user.id,
             nickname: conversation.other_user.nickname,
           }}
-          mode={
-            acceptRequestType === 'rent'
-              ? 'rent'
-              : bookInfoCache[selectedBookId].mode === 'give'
-              ? 'give'
-              : 'sell'
-          }
+          mode={acceptMode}
           onAccept={async (startDate, returnDate) => {
             try {
               await createTransaction(
@@ -1064,8 +1062,8 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
                 ? format(new Date(startDate), 'yyyy년 M월 d일', { locale: ko })
                 : format(new Date(), 'yyyy년 M월 d일', { locale: ko });
               
-              // 나눔·판매는 거래상 둘 다 purchase지만, 화면 문구는 책의 실제 모드로 구분한다
-              const bookMode = bookInfoCache[selectedBookId!].mode;
+              // 나눔·판매는 거래상 둘 다 purchase지만, 화면 문구는 '수락한 요청'의 모드로 구분한다
+              const bookMode = acceptMode;
               let confirmMessage: string;
               if (acceptRequestType === 'rent') {
                 const returnDateStr = returnDate

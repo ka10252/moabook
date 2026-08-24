@@ -8,19 +8,29 @@ export const config = { runtime: 'edge' };
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
-// 커뮤니티 커버는 Supabase 스토리지 URL(확장자 제각각)이라 확장자 화이트리스트로 거르면
-// 멀쩡한 이미지도 안 뜬다. SVG만 satori가 원격 URL로는 못 그리니 data URI로 인라인한다.
+function b64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+// 커뮤니티 커버는 Supabase 스토리지 URL(확장자·포맷 제각각)이라 확장자 화이트리스트로
+// 거르면 멀쩡한 이미지도 안 떴다. 이제 우리가 직접 받아 data URI로 인라인한다 —
+// satori 내부 fetch에 기대지 않아 더 안정적이고, 실패하면 null로 떨어져 이니셜로 폴백한다.
 async function avatarSrc(u?: string | null): Promise<string | null> {
   if (!u) return null;
-  if (/\.svg(\?|$)/i.test(u)) {
-    try {
-      const r = await fetch(u);
-      if (!r.ok) return null;
+  try {
+    const r = await fetch(u);
+    if (!r.ok) return null;
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('svg') || /\.svg(\?|$)/i.test(u)) {
       const svg = await r.text();
       return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
-    } catch { return null; }
-  }
-  return u; // 래스터(jpg/png/webp…)는 satori가 직접 fetch해서 그린다
+    }
+    const mime = ct.startsWith('image/') ? ct : 'image/jpeg';
+    return `data:${mime};base64,${b64(await r.arrayBuffer())}`;
+  } catch { return null; }
 }
 
 async function loadFont(weight: number): Promise<ArrayBuffer | null> {
@@ -76,18 +86,20 @@ export default async function handler(req: Request) {
     if (!b) return new Response('not found', { status: 404 });
     const modes = [b.allow_rent && '대여', b.allow_give && '나눔', b.allow_sell && '판매'].filter(Boolean) as string[];
 
+    // 기존(안1) 스타일: 표지 좌측 + 우측에 초록 알약 태그·제목·저자.
     const cover = b.cover_url
-      ? h('img', { src: b.cover_url, width: 344, height: 516, style: { borderRadius: '20px', objectFit: 'cover', boxShadow: '0 26px 64px rgba(60,45,30,0.4)' } })
-      : h('div', { style: { display: 'flex', width: '344px', height: '516px', borderRadius: '20px', background: 'linear-gradient(160deg,#3f5d52,#2f4a40)', alignItems: 'flex-end', padding: '30px', color: '#f4f1ea', fontSize: '44px', fontWeight: 700 } }, b.title);
+      ? h('img', { src: b.cover_url, width: 316, height: 474, style: { borderRadius: '18px', objectFit: 'cover', boxShadow: '0 24px 60px rgba(60,45,30,0.35)' } })
+      : h('div', { style: { display: 'flex', width: '316px', height: '474px', borderRadius: '18px', background: 'linear-gradient(160deg,#3f5d52,#2f4a40)', alignItems: 'flex-end', padding: '28px', color: '#f4f1ea', fontSize: '40px', fontWeight: 700 } }, b.title);
 
-    const text = h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1, marginRight: '58px' } },
-      modes.length ? h('div', { style: { display: 'flex', fontSize: '32px', color: '#2f6b4f', fontWeight: 700, marginBottom: '20px', letterSpacing: '0.02em' } }, modes.join('  ·  ')) : null,
-      h('div', { style: { display: 'flex', fontSize: '84px', fontWeight: 700, color: '#20241f', lineHeight: 1.08 } }, b.title),
-      h('div', { style: { display: 'flex', fontSize: '46px', color: '#6d7268', marginTop: '22px' } }, b.author || ''),
+    const tag = (t: string) => h('div', { style: { display: 'flex', backgroundColor: '#2f6b4f', color: '#ffffff', fontSize: '34px', fontWeight: 700, padding: '10px 28px', borderRadius: '999px' } }, t);
+
+    const right = h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', marginLeft: '64px', flex: 1 } },
+      modes.length ? h('div', { style: { display: 'flex', gap: '14px', marginBottom: '30px' } }, ...modes.map(tag)) : null,
+      h('div', { style: { display: 'flex', fontSize: '82px', fontWeight: 700, color: '#20241f', lineHeight: 1.1 } }, b.title),
+      h('div', { style: { display: 'flex', fontSize: '46px', color: '#6d7268', marginTop: '20px' } }, b.author || ''),
     );
 
-    // 표지를 크게 + 오른쪽 여백(130)으로 살짝 중앙쪽에 오도록.
-    const root = h('div', { style: { display: 'flex', width: '1200px', height: '630px', backgroundColor: '#F4F1EA', alignItems: 'center', padding: '0 130px 0 84px', fontFamily: 'NotoKR' } }, text, cover);
+    const root = h('div', { style: { display: 'flex', width: '1200px', height: '630px', backgroundColor: '#F4F1EA', padding: '78px', alignItems: 'center', fontFamily: 'NotoKR' } }, cover, right);
     return (await render(root)());
   }
 
