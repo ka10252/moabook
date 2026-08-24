@@ -327,27 +327,19 @@ export const BookDetailWithActions = ({
                           많을수록 자간·글자를 줄여 한 줄에 담는다. 한글 상태는 다음 줄로 넘어가도 됨. */}
                       <span
                         className="eyebrow whitespace-nowrap shrink-0"
-                        style={
-                          modesForLabel.length >= 3
-                            ? { letterSpacing: '0.02em', fontSize: '10px' }
-                            : modesForLabel.length === 2
-                            ? { letterSpacing: '0.06em' }
-                            : undefined
-                        }
+                        style={modesForLabel.length >= 3 ? { letterSpacing: '0.06em' } : undefined}
                       >
                         {combinedModeEyebrow(modesForLabel)}
                       </span>
                       <span
                         className={cn(
-                          'font-semibold whitespace-nowrap',
+                          'text-[13px] font-semibold whitespace-nowrap',
                           book.status === 'available'
                             ? 'text-green-600 dark:text-green-500'
                             : book.status === 'rented'
                             ? 'text-red-500'
                             : 'text-muted-foreground'
                         )}
-                        /* 방식이 많아 한글이 길어지면 글자를 줄여 한 줄에 다 담는다 */
-                        style={{ fontSize: modesForLabel.length >= 3 ? '11px' : modesForLabel.length === 2 ? '12px' : '13px' }}
                       >
                         · {statusText}
                       </span>
