@@ -308,7 +308,9 @@ export const BookDetailWithActions = ({
                         eyebrow·배지·배지 세 곳에 흩어져 같은 말을 세 번 했다. */}
                     {/* 여러 방식이면 영문 eyebrow(FOR RENT · FREE TO TAKE)와 한글 상태를 모두 표기.
                         길어지면 flex-wrap으로 다음 줄로 자연스럽게 감기고, pr-6으로 X와 겹치지 않게 한다. */}
-                    <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                    {/* 영어 라벨과 한글 상태는 각자 한 줄 유지. 둘이 한 줄에 안 들어가면
+                        그 사이에서 줄바꿈(flex-wrap)해 한글이 다음 줄로 내려간다. */}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pr-1">
                       <span
                         className={cn(
                           'w-2 h-2 rounded-full shrink-0',
@@ -335,7 +337,7 @@ export const BookDetailWithActions = ({
                       </span>
                       <span
                         className={cn(
-                          'text-[13px] font-semibold truncate min-w-0',
+                          'text-[13px] font-semibold whitespace-nowrap',
                           book.status === 'available'
                             ? 'text-green-600 dark:text-green-500'
                             : book.status === 'rented'
