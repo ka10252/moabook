@@ -81,7 +81,13 @@ export const CoverUploader = ({
       await uploadBlob(blob, (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg'));
     } catch (err) {
       console.error('camera error:', err);
-      toast.error('사진을 가져오지 못했어요. 설정에서 카메라 권한을 확인해주세요.');
+      const msg = String((err as { message?: string })?.message ?? err);
+      // 권한 거부만 설정으로 안내하고, 그 외 실제 오류는 그대로 보여줘 원인을 알 수 있게 한다.
+      if (/denied|permission|not authorized|사용 권한/i.test(msg)) {
+        toast.error(`${source === 'camera' ? '카메라' : '사진'} 권한이 꺼져 있어요. 설정 > MOA Book 에서 켜주세요.`);
+      } else {
+        toast.error(`사진을 가져오지 못했어요: ${msg.slice(0, 80)}`);
+      }
     }
   };
 

@@ -6,6 +6,7 @@ import { useNotifications, Notification } from '@/hooks/useNotifications';
 import { usePushNotifications, pushResultMessage } from '@/hooks/usePushNotifications';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { isNative } from '@/lib/native';
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -22,20 +23,28 @@ const TELEGRAM_BOT = 'MOAbook_bot';
 const NotifSetupCard = () => {
   const { user } = useAuth();
   const { isSubscribed, isPushSupported, needsHomeScreenInstall, requestAndSubscribe, loading } = usePushNotifications();
-  const [tgLinked, setTgLinked] = useState<boolean | null>(null);
+  // 네이티브는 텔레그램을 안 쓴다 — telegram 연동 조회를 건너뛰고 바로 '미연동'으로 둔다.
+  const [tgLinked, setTgLinked] = useState<boolean | null>(isNative ? false : null);
   const [dismissed, setDismissed] = useState(() => !!localStorage.getItem(SETUP_DISMISS_KEY));
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || isNative) return;
     supabase.rpc('am_i_telegram_linked' as any)
       .then(({ data }) => setTgLinked(!!data));
   }, [user]);
 
+  const visible = !dismissed && tgLinked !== null && !isSubscribed && !tgLinked;
+
+  // 네이티브: '앱 알림 설정' 안내는 최초 1회만 — 보이는 순간 '봤음'으로 기록한다.
+  useEffect(() => {
+    if (visible && isNative) localStorage.setItem(SETUP_DISMISS_KEY, '1');
+  }, [visible]);
+
   // 로딩 중이거나(깜빡임 방지), 닫았거나, 이미 하나라도 켠 유저에겐 숨긴다
-  if (dismissed || tgLinked === null || isSubscribed || tgLinked) return null;
+  if (!visible) return null;
 
   const enablePush = async () => {
-    if (needsHomeScreenInstall) { toast.info('iPhone은 홈 화면에 추가한 뒤 알림을 켤 수 있어요'); return; }
+    if (!isNative && needsHomeScreenInstall) { toast.info('iPhone은 홈 화면에 추가한 뒤 알림을 켤 수 있어요'); return; }
     const r = await requestAndSubscribe();
     (r === 'granted' ? toast.success : toast.error)(pushResultMessage(r));
   };
@@ -61,20 +70,32 @@ const NotifSetupCard = () => {
         <Bell className="w-3.5 h-3.5 text-primary" /> 알림을 켜세요
       </div>
       <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-        대여 요청·반납일을 놓치지 않게, <span className="text-foreground font-medium">텔레그램</span>으로 받는 걸 추천해요.
+        {isNative
+          ? '대여 요청·반납일을 놓치지 않게 앱 알림을 켜세요.'
+          : <>대여 요청·반납일을 놓치지 않게, <span className="text-foreground font-medium">텔레그램</span>으로 받는 걸 추천해요.</>}
       </p>
       <div className="flex gap-2 mt-2.5">
-        {/* 1순위: 텔레그램(기본 채널) */}
-        <button onClick={connectTelegram}
-          className="flex-1 h-9 rounded-lg bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center gap-1.5">
-          <Send className="w-3.5 h-3.5" /> 텔레그램으로 받기
-        </button>
-        {/* 2순위: 앱 알림(텔레그램 없거나 앱처럼 쓰고 싶은 사람) */}
-        {(isPushSupported || needsHomeScreenInstall) && (
+        {isNative ? (
+          /* 네이티브: 텔레그램 없이 앱 알림 설정 안내만 */
           <button onClick={enablePush} disabled={loading}
-            className="flex-1 h-9 rounded-lg bg-card border border-primary/40 text-primary text-[15px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-70">
-            <Plus className="w-3.5 h-3.5" /> 앱 알림
+            className="flex-1 h-9 rounded-lg bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-70">
+            <Bell className="w-3.5 h-3.5" /> 앱 알림 켜기
           </button>
+        ) : (
+          <>
+            {/* 웹 1순위: 텔레그램(기본 채널) */}
+            <button onClick={connectTelegram}
+              className="flex-1 h-9 rounded-lg bg-primary text-primary-foreground text-[15px] font-bold flex items-center justify-center gap-1.5">
+              <Send className="w-3.5 h-3.5" /> 텔레그램으로 받기
+            </button>
+            {/* 웹 2순위: 앱 알림 */}
+            {(isPushSupported || needsHomeScreenInstall) && (
+              <button onClick={enablePush} disabled={loading}
+                className="flex-1 h-9 rounded-lg bg-card border border-primary/40 text-primary text-[15px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-70">
+                <Plus className="w-3.5 h-3.5" /> 앱 알림
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

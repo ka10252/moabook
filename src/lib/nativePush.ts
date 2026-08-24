@@ -29,19 +29,27 @@ export async function enableNativePush(userId: string | undefined): Promise<Nati
   if (perm.receive !== 'granted') return 'denied';
 
   // register() 는 즉시 반환하고, 토큰은 'registration' 이벤트로 뒤늦게 온다.
-  // 먼저 리스너를 걸어두지 않으면 놓친다.
-  const token = await new Promise<string | null>((resolve) => {
+  // ⚠️ Capacitor 8 의 addListener 는 Promise다 — **await 로 리스너 부착을 보장한 뒤**
+  //    register() 를 불러야 한다. 예전엔 부착 전에 register() 가 먼저 나가
+  //    'registration' 이벤트를 놓쳐 10초 타임아웃 → no-token(“네트워크 확인”)으로 실패했다.
+  let regHandle: { remove: () => void } | undefined;
+  let errHandle: { remove: () => void } | undefined;
+  const token = await new Promise<string | null>(async (resolve) => {
     const timer = setTimeout(() => resolve(null), TOKEN_TIMEOUT_MS);
-    PushNotifications.addListener('registration', (t) => {
+    regHandle = await PushNotifications.addListener('registration', (t) => {
       clearTimeout(timer);
       resolve(t.value);
     });
-    PushNotifications.addListener('registrationError', () => {
+    errHandle = await PushNotifications.addListener('registrationError', (e) => {
       clearTimeout(timer);
+      console.error('[push] registrationError:', e);
       resolve(null);
     });
-    void PushNotifications.register();
+    await PushNotifications.register();
   });
+  // 리스너가 쌓이면 다음 시도에서 오작동한다 — 매번 정리한다.
+  regHandle?.remove();
+  errHandle?.remove();
 
   // 토큰을 못 받음 = APNs 등록 실패(권한/엔타이틀먼트/네트워크). DB 저장 실패와 구분한다.
   if (!token) return 'no-token';
