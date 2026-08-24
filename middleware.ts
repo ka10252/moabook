@@ -77,9 +77,9 @@ export default async function middleware(request: Request) {
       meta = {
         title: `${b.title}${b.author ? ` — ${b.author}` : ''}`,
         desc: 'MOA에서 이 책을 빌리거나 나눠 받을 수 있어요.',
-        image: raster(b.cover_url),
-        // 실제 표지(세로형)면 작은 썸네일 카드, 기본 이미지로 폴백됐으면 큰 카드.
-        card: raster(b.cover_url) === defaultImage ? 'summary_large_image' : 'summary',
+        // 표지+제목+태그가 그려진 합성 카드(1200×630)를 og:image 로 쓴다(Phase 2).
+        image: `${origin}/api/og?book=${encodeURIComponent(bookId)}`,
+        card: 'summary_large_image',
       };
     }
   } else if (invite) {
