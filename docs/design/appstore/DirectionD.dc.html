@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <style>
+    body { margin: 0; }
+    a { color: #F26A4B; } a:hover { color: #D4553A; }
+  </style>
+</helmet>
+
+<div style="width: 1290px; height: 2796px; background: #1A1813; position: relative; overflow: hidden; font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif; color: #F4EDE0;">
+
+  <!-- 코랄 사선 블록 -->
+  <div style="position: absolute; inset: 0; background: #F26A4B; clip-path: polygon(0 58%, 100% 34%, 100% 100%, 0 100%);"></div>
+
+  <!-- 캡션 -->
+  <div style="position: absolute; left: 100px; top: 170px; width: 1090px;">
+    <div style="font-size: 26px; font-weight: 800; letter-spacing: 0.3em; color: #F26A4B; text-transform: uppercase;">Moabook</div>
+    <div style="font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-weight: 400; letter-spacing: -0.02em; font-size: 118px; line-height: 1.12; margin-top: 26px; color: #F4EDE0;">이웃의 책장에서<br>빌려 읽어요</div>
+    <div style="font-size: 38px; line-height: 1.5; color: #A39D90; margin-top: 28px; font-weight: 500;">싱가포르에 흩어진 한국 책을 한 서가에</div>
+  </div>
+
+  <!-- 기울인 기기 — 오른쪽·아래로 잘려 나간다 -->
+  <div style="position: absolute; left: 250px; top: 900px; transform: rotate(-7deg); transform-origin: center top; padding: 12px; background: #0E0C09; border-radius: 106px; box-shadow: 0 70px 130px -40px rgba(0,0,0,.65);">
+    <div style="width: 1010px; height: 2190px; overflow: hidden; border-radius: 94px;">
+      <div style="width: 430px; height: 932px; transform: scale(2.349); transform-origin: top left;">
+        <dc-import name="Shelf" hint-size="430px,932px"></dc-import>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

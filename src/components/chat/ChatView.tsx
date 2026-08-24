@@ -1042,7 +1042,13 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
             id: conversation.other_user.id,
             nickname: conversation.other_user.nickname,
           }}
-          mode={bookInfoCache[selectedBookId].mode ?? 'rent'}
+          mode={
+            acceptRequestType === 'rent'
+              ? 'rent'
+              : bookInfoCache[selectedBookId].mode === 'give'
+              ? 'give'
+              : 'sell'
+          }
           onAccept={async (startDate, returnDate) => {
             try {
               await createTransaction(

@@ -61,6 +61,7 @@ export const AcceptRentalModal = ({
   };
 
   const isRent = mode === 'rent';
+  const isGive = mode === 'give';
   const actionLabel = mode === 'rent' ? '대여' : mode === 'give' ? '나눔' : '판매';
   const buttonLabel = `${actionLabel} 수락`;
   const partnerLabel = mode === 'rent' ? '대여자' : mode === 'give' ? '받는 분' : '구매자';
@@ -127,7 +128,8 @@ export const AcceptRentalModal = ({
                   <p className="font-semibold text-foreground">{borrower.nickname}</p>
                 </div>
 
-                {/* Date Inputs */}
+                {/* Date Inputs — 나눔은 대여 시작·반납 개념이 없으니 날짜 입력을 아예 숨긴다 */}
+                {!isGive && (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <label className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -164,6 +166,7 @@ export const AcceptRentalModal = ({
                     </div>
                   )}
                 </div>
+                )}
               </div>
 
               {/* Footer */}

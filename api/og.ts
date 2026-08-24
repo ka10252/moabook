@@ -8,7 +8,20 @@ export const config = { runtime: 'edge' };
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
-const isRaster = (u?: string | null) => !!u && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u);
+// 커뮤니티 커버는 Supabase 스토리지 URL(확장자 제각각)이라 확장자 화이트리스트로 거르면
+// 멀쩡한 이미지도 안 뜬다. SVG만 satori가 원격 URL로는 못 그리니 data URI로 인라인한다.
+async function avatarSrc(u?: string | null): Promise<string | null> {
+  if (!u) return null;
+  if (/\.svg(\?|$)/i.test(u)) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) return null;
+      const svg = await r.text();
+      return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
+    } catch { return null; }
+  }
+  return u; // 래스터(jpg/png/webp…)는 satori가 직접 fetch해서 그린다
+}
 
 async function loadFont(weight: number): Promise<ArrayBuffer | null> {
   try {
@@ -83,8 +96,9 @@ export default async function handler(req: Request) {
     const c = (await rpc('community_preview', { p_token: invite }))?.[0];
     if (!c) return new Response('not found', { status: 404 });
 
-    const avatar = isRaster(c.cover_url)
-      ? h('img', { src: c.cover_url, width: 200, height: 200, style: { borderRadius: '100px', objectFit: 'cover', marginBottom: '30px' } })
+    const src = await avatarSrc(c.cover_url);
+    const avatar = src
+      ? h('img', { src, width: 200, height: 200, style: { borderRadius: '100px', objectFit: 'cover', marginBottom: '30px' } })
       : h('div', { style: { display: 'flex', width: '200px', height: '200px', borderRadius: '100px', background: 'linear-gradient(150deg,#3f5d52,#294238)', alignItems: 'center', justifyContent: 'center', color: '#f4f1ea', fontSize: '96px', fontWeight: 700, marginBottom: '30px' } }, (c.name || '?').slice(0, 1));
 
     const root = h('div', { style: { display: 'flex', flexDirection: 'column', width: '1200px', height: '630px', backgroundColor: '#F4F1EA', alignItems: 'center', justifyContent: 'center', fontFamily: 'NotoKR' } },

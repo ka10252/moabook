@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <style>
+    body { margin: 0; }
+    a { color: #F26A4B; } a:hover { color: #D4553A; }
+    .e-spine { border-radius: 4px 4px 0 0; box-shadow: inset -8px 0 14px rgba(0,0,0,.2), inset 5px 0 5px rgba(255,255,255,.16); }
+  </style>
+</helmet>
+
+<div style="width: 1290px; height: 2796px; background: #F4F1EA; position: relative; overflow: hidden; font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif; color: #1A1813;">
+
+  <!-- 캡션 -->
+  <div style="position: absolute; left: 100px; top: 150px; width: 1090px;">
+    <div style="display: flex; align-items: baseline; gap: 22px;">
+      <div style="font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 44px; color: #F26A4B; letter-spacing: 0.06em;">01</div>
+      <div style="font-size: 24px; font-weight: 700; letter-spacing: 0.3em; color: #A39D90; text-transform: uppercase;">Bookshelf</div>
+    </div>
+    <div style="font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-weight: 400; letter-spacing: -0.02em; font-size: 92px; line-height: 1.18; margin-top: 18px;">이웃의 책장에서<br>빌려 읽어요</div>
+    <div style="font-size: 34px; line-height: 1.5; color: #57524A; margin-top: 22px; font-weight: 500;">싱가포르에 흩어진 한국 책을 한 서가에</div>
+  </div>
+
+  <!-- 기기 — 아래 서가 선 위에 놓인다 -->
+  <div style="position: absolute; left: 226px; top: 560px; padding: 11px; background: #1A1813; border-radius: 96px; box-shadow: 0 40px 70px -34px rgba(60,45,25,.5);">
+    <div style="width: 838px; height: 1806px; overflow: hidden; border-radius: 86px;">
+      <div style="width: 430px; height: 932px; transform: scale(1.95); transform-origin: top left;">
+        <dc-import name="Shelf" hint-size="430px,932px"></dc-import>
+      </div>
+    </div>
+  </div>
+
+  <!-- 다음 장으로 이어지는 서가 — 양쪽 끝에서 잘려 나간다 -->
+  <div style="position: absolute; left: 0; top: 2262px; width: 1290px;">
+    <!-- 옆 스크린샷에서 이어져 오는 책등들 -->
+    <div style="position: absolute; left: 0; bottom: 29px; display: flex; align-items: flex-end; gap: 12px;">
+      <div class="e-spine" style="width: 54px; height: 150px; background: #4F767A;"></div>
+      <div class="e-spine" style="width: 44px; height: 118px; background: #B98C55;"></div>
+      <div class="e-spine" style="width: 60px; height: 168px; background: #7B6A83;"></div>
+    </div>
+    <div style="position: absolute; right: 0; bottom: 29px; display: flex; align-items: flex-end; gap: 12px;">
+      <div class="e-spine" style="width: 48px; height: 134px; background: #9E524A;"></div>
+      <div class="e-spine" style="width: 58px; height: 176px; background: #63795B;"></div>
+      <div class="e-spine" style="width: 42px; height: 112px; background: #4E627B;"></div>
+    </div>
+    <div style="height: 6px; background: #1A1813;"></div>
+    <div style="height: 23px; background: linear-gradient(#DDD6C4, #EFE9DB); box-shadow: 0 16px 28px -12px rgba(90,70,40,.4);"></div>
+  </div>
+
+  <!-- 서가 아래 — 다음 장 안내 -->
+  <div style="position: absolute; left: 100px; bottom: 150px; display: flex; align-items: center; gap: 20px; color: #A39D90;">
+    <div style="font-size: 30px; font-weight: 700; letter-spacing: 0.16em;">01 / 05</div>
+    <div style="width: 120px; height: 2px; background: #DDD6C4;"></div>
+    <div style="font-size: 30px; font-weight: 500;">다음 — 제목만 검색하면 등록 끝</div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
