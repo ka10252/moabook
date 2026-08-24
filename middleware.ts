@@ -66,6 +66,9 @@ export default async function middleware(request: Request) {
 
   const origin = url.origin;
   const defaultImage = `${origin}/og-image.png`;
+  // 크롤러는 OG 이미지로 SVG를 대개 못 읽는다 → 래스터(jpg/png/webp/gif)만 허용, 아니면 기본 카드.
+  const raster = (u?: string | null) =>
+    u && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u) ? u : defaultImage;
   let meta: Meta | null = null;
 
   if (bookId) {
@@ -74,8 +77,9 @@ export default async function middleware(request: Request) {
       meta = {
         title: `${b.title}${b.author ? ` — ${b.author}` : ''}`,
         desc: 'MOA에서 이 책을 빌리거나 나눠 받을 수 있어요.',
-        image: b.cover_url || defaultImage,
-        card: b.cover_url ? 'summary' : 'summary_large_image',
+        image: raster(b.cover_url),
+        // 실제 표지(세로형)면 작은 썸네일 카드, 기본 이미지로 폴백됐으면 큰 카드.
+        card: raster(b.cover_url) === defaultImage ? 'summary_large_image' : 'summary',
       };
     }
   } else if (invite) {
@@ -84,7 +88,7 @@ export default async function middleware(request: Request) {
       meta = {
         title: `‘${c.name}’ 커뮤니티 초대`,
         desc: `MOA에서 ${c.name} 멤버들과 책을 함께 나눠보세요${c.member_count ? ` · 멤버 ${c.member_count}명` : ''}.`,
-        image: c.cover_url || defaultImage,
+        image: raster(c.cover_url),
         card: 'summary_large_image',
       };
     }
