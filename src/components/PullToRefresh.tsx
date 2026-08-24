@@ -30,6 +30,20 @@ const THRESHOLD = 110;
  */
 const shouldEnable = () => isNative || isStandalone();
 
+/**
+ * 제스처가 position:fixed 오버레이(=모달/팝업) 안에서 시작됐는지.
+ * 본문(책 목록)은 window 스크롤을 쓰는 일반 흐름이라 fixed 조상이 없다.
+ * 하단 고정 nav 등도 fixed지만 거기서 아래로 당겨 새로고침할 일은 없어 문제되지 않는다.
+ */
+const startedInsideFixed = (el: Element | null): boolean => {
+  let node = el as HTMLElement | null;
+  while (node && node !== document.body && node !== document.documentElement) {
+    if (getComputedStyle(node).position === 'fixed') return true;
+    node = node.parentElement;
+  }
+  return false;
+};
+
 export const PullToRefresh = ({ enabled = true }: { enabled?: boolean }) => {
   const [dist, setDist] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,6 +60,10 @@ export const PullToRefresh = ({ enabled = true }: { enabled?: boolean }) => {
       if (!atTop()) { active.current = false; return; }
       const target = e.target as Element | null;
       if (target?.closest('[data-ptr-ignore]')) { active.current = false; return; }
+      // 모든 모달·팝업은 position:fixed 오버레이다. 본문(책 목록)은 일반 흐름(window 스크롤)이라
+      // fixed가 아니다. 그래서 fixed 조상 안에서 시작한 제스처는 모달 안 스크롤로 보고 무시한다.
+      // → 개별 팝업마다 data-ptr-ignore 를 안 붙여도 팝업에서 당겨서 새로고침이 안 뜬다.
+      if (startedInsideFixed(target)) { active.current = false; return; }
       startY.current = e.touches[0].clientY;
       currentY.current = startY.current;
       active.current = true;

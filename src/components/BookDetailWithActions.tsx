@@ -396,8 +396,9 @@ export const BookDetailWithActions = ({
                   </span>
                   <span className="text-[13px] text-muted-foreground shrink-0">님의 책장</span>
                   {book.community && (
+                    // 커뮤니티 전용 책 — 어디에만 공개인지 명시(이모지 없이)
                     <span className="px-2 py-0.5 rounded-full text-[13px] font-semibold shrink-0 bg-[#EFEAF6] text-[#6E5B9E]">
-                      📚 {book.community.name}
+                      {book.community.name}에만 공개
                     </span>
                   )}
                   <span className="ml-auto text-[13px] font-bold text-primary shrink-0">프로필 ›</span>

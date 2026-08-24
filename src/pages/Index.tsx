@@ -15,6 +15,7 @@ const WishlistPage = lazyRetry(() => import('@/components/wishlist/WishlistPage'
 const ChatModal = lazyRetry(() => import('@/components/chat/ChatModal').then(m => ({ default: m.ChatModal })));
 const CommunityBoard = lazyRetry(() => import('@/components/community/CommunityBoard').then(m => ({ default: m.CommunityBoard })));
 import { OnboardingModal } from '@/components/OnboardingModal';
+import { ProfileSetupModal } from '@/components/auth/ProfileSetupModal';
 import { NotificationPopup } from '@/components/notifications/NotificationPopup';
 import { AnnouncementPopup } from '@/components/notifications/AnnouncementPopup';
 import { useAuth } from '@/hooks/useAuth';
@@ -405,6 +406,9 @@ const Index = () => {
       />
 
       <PullToRefresh enabled={!showChatModal} />
+
+      {/* 프로필 최초 설정 게이트 — 닉네임/지역이 빈 계정(구글 로그인 등)이면 먼저 채우게 한다(#1). */}
+      <ProfileSetupModal />
 
       {/* 고정 헤더(3rem)와 탭바(3.5rem)만큼 비워둔다. 노치·홈 인디케이터가 있는 폰에서는
           둘 다 안전영역만큼 더 커지므로 env()를 같이 더한다 — 안 하면 아래쪽 내용이 탭바 뒤로 숨는다.
