@@ -249,14 +249,13 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
       // 아니면 바로 서가로.
       let firstBookPrompt = false;
       try {
-        if (!localStorage.getItem('moa_first_book_notif_seen')) {
-          const [{ count }, { data: linked }] = await Promise.all([
-            supabase.from('books').select('id', { count: 'exact', head: true }).eq('owner_id', user.id),
-            supabase.rpc('am_i_telegram_linked' as any),
-          ]);
-          const hasTelegram = !!linked;
-          if ((count ?? 0) <= 1 && !hasTelegram) {
-            localStorage.setItem('moa_first_book_notif_seen', '1');
+        // ⚠️ 기기 전역 키였어서, 같은 기기에서 계정을 바꾸면 새 계정 첫 책에도 안 떴다 → 유저별 키로.
+        const seenKey = `moa_first_book_notif_seen_${user.id}`;
+        if (!localStorage.getItem(seenKey)) {
+          const { count } = await supabase
+            .from('books').select('id', { count: 'exact', head: true }).eq('owner_id', user.id);
+          if ((count ?? 0) <= 1) {
+            localStorage.setItem(seenKey, '1');
             setShowNotifPrompt(true);
             firstBookPrompt = true;
           }
@@ -341,7 +340,7 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
                   value={formData.author}
                   onChange={(e) => setFormData((prev) => ({ ...prev, author: e.target.value }))}
                   placeholder="저자 이름"
-                  className="h-11 text-[13px] bg-card border-border rounded-xl"
+                  className="h-11 text-[12px] bg-card border-border rounded-xl"
                 />
               </div>
 
@@ -352,7 +351,7 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
                   onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="책에 대한 간단한 설명…"
                   rows={3}
-                  className="text-[13px] bg-card border-border rounded-xl resize-none"
+                  className="text-[12px] bg-card border-border rounded-xl resize-none"
                 />
               </div>
             </>

@@ -310,6 +310,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [newPost, setNewPost] = useState('');
+  const [composerOpen, setComposerOpen] = useState(false); // 게시판 상단 글쓰기 칸 접기(#9a)
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -572,16 +573,33 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
             <span className="text-sm font-medium truncate">{communityName} 게시판</span>
           </header>
 
-          {/* Post composer */}
+          {/* Post composer — 기본은 접힌 상태. 눌러야 펼쳐진다(#9a) */}
           {user && (
             <div className="px-4 py-3 border-b border-border shrink-0">
+              {!composerOpen ? (
+                <button
+                  onClick={() => setComposerOpen(true)}
+                  className="w-full flex items-center justify-between text-left text-[13px] text-muted-foreground bg-secondary rounded-xl px-3 py-2.5"
+                >
+                  리뷰나 소식을 남겨보세요
+                  <Pencil className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              ) : (
+              <>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-medium text-muted-foreground">글쓰기</span>
+                <button onClick={() => setComposerOpen(false)} className="flex items-center gap-1 text-xs text-muted-foreground">
+                  접기 <ChevronUp className="w-3.5 h-3.5" />
+                </button>
+              </div>
               <Textarea
                 ref={textareaRef}
                 value={newPost}
                 onChange={e => setNewPost(e.target.value)}
-                placeholder="리뷰나 소식을 남겨보세요…"
+                placeholder="리뷰나 소식을 남겨보세요"
                 rows={2}
-                className="resize-none text-sm rounded-xl bg-secondary border-border"
+                autoFocus
+                className="resize-none text-[13px] rounded-xl bg-secondary border-border"
               />
 
               {/* Selected book preview */}
@@ -691,6 +709,8 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
                   게시
                 </Button>
               </div>
+              </>
+              )}
             </div>
           )}
 

@@ -974,7 +974,17 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                   책을 등록할 때 사진을 찍거나 앨범에서 고르려면 권한이 필요해요.
                 </p>
                 {camState === 'granted' ? (
-                  <p className="text-[13px] text-primary font-medium">허용됨 ✓</p>
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-primary font-medium">허용됨 ✓</p>
+                    {/* iOS는 앱이 자기 권한을 못 끈다 — 끄거나 다시 확인하려면 설정으로 보낸다. */}
+                    <button
+                      onClick={async () => { const ok = await openAppSettings(); if (!ok) toast.info('설정 > MOA Book 에서 변경할 수 있어요.'); }}
+                      className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground underline underline-offset-2"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      iOS 설정에서 변경
+                    </button>
+                  </div>
                 ) : camState === 'denied' ? (
                   <div className="space-y-2">
                     <p className="text-[13px] text-muted-foreground">

@@ -31,6 +31,12 @@ import { MRT_STATIONS, getStation, SG_REGION_ORDER } from '@/data/mrtStations';
 // 한 눈에 옵션이 들어오도록(옵션 5개). 책의 owner.district 를 권역으로 매핑한다.
 const DISTRICT_TO_REGION = new Map<string, string>();
 MRT_STATIONS.forEach((s) => { if (s.district) DISTRICT_TO_REGION.set(s.district, s.region); });
+
+// 권역은 데이터가 한글(중부/서부/…)이지만 화면엔 영어로 보여준다(값은 그대로 매칭에 쓴다).
+const REGION_EN: Record<string, string> = {
+  '중부': 'Central', '서부': 'West', '동부': 'East', '북동부': 'North-East', '북부': 'North',
+};
+const regionLabel = (r: string) => REGION_EN[r] ?? r;
 import { BookCover } from './BookCover';
 
 import { toast } from 'sonner';
@@ -1321,7 +1327,7 @@ export const Bookshelf = ({
                   <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   {selectedDistricts.length === 0
                     ? <span className="text-muted-foreground">지역 선택</span>
-                    : <span className="text-foreground font-medium truncate">{selectedDistricts.join(', ')}</span>
+                    : <span className="text-foreground font-medium truncate">{selectedDistricts.map(regionLabel).join(', ')}</span>
                   }
                 </span>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform duration-200 ${districtDropdownOpen ? 'rotate-180' : ''}`} />
@@ -1341,7 +1347,10 @@ export const Bookshelf = ({
                   </div>
                   <div className="grid grid-cols-2 gap-px bg-border max-h-56 overflow-y-auto">
                     {districtOptions
-                      .filter(d => !districtQuery.trim() || d.toLowerCase().includes(districtQuery.trim().toLowerCase()))
+                      .filter(d => {
+                        const q = districtQuery.trim().toLowerCase();
+                        return !q || d.includes(districtQuery.trim()) || regionLabel(d).toLowerCase().includes(q);
+                      })
                       .map(d => {
                       const checked = selectedDistricts.includes(d);
                       const dCount = bookCountByRegion.get(d) ?? 0;
@@ -1369,7 +1378,7 @@ export const Bookshelf = ({
                               </svg>
                             )}
                           </span>
-                          <span className="truncate text-xs">{d}</span>
+                          <span className="truncate text-xs">{regionLabel(d)}</span>
                           <span className={`ml-auto text-[11px] shrink-0 ${dCount > 0 ? 'text-muted-foreground' : 'text-faint'}`}>
                             {dCount > 0 ? dCount : ''}
                           </span>
@@ -1387,7 +1396,7 @@ export const Bookshelf = ({
                       );
                     })}
                   </div>
-                  {districtOptions.filter(d => !districtQuery.trim() || d.toLowerCase().includes(districtQuery.trim().toLowerCase())).length === 0 && (
+                  {districtOptions.filter(d => { const q = districtQuery.trim().toLowerCase(); return !q || d.includes(districtQuery.trim()) || regionLabel(d).toLowerCase().includes(q); }).length === 0 && (
                     <p className="px-3 py-4 text-[11px] text-muted-foreground text-center bg-background">
                       그런 지역이 없어요.
                     </p>

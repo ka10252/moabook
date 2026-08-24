@@ -4,6 +4,7 @@ import { ArrowLeft, Send, Loader2, Plus, Book as BookPickIcon, X, ChevronRight, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMessages, Conversation } from '@/hooks/useChat';
+import { canUseNativeCamera, pickPhoto } from '@/lib/nativePhoto';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -143,11 +144,17 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
       toast.error('이미지는 5MB 이하여야 해요');
       return;
     }
+    await uploadAndSend(file, file.name.split('.').pop() || 'jpg');
+  };
+
+  /** Blob/File 하나를 스토리지에 올리고 [IMAGE:url] 메시지로 보낸다(웹·앱 공통). */
+  const uploadAndSend = async (data: Blob, ext: string) => {
+    if (!user) return;
     setUploadingImage(true);
     try {
-      const ext = file.name.split('.').pop() || 'jpg';
-      const path = `chat/${user.id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from('book-covers').upload(path, file, { upsert: true });
+      const path = `chat/${user.id}/${Date.now()}.${ext.replace('jpeg', 'jpg')}`;
+      const { error: upErr } = await supabase.storage.from('book-covers')
+        .upload(path, data, { upsert: true, contentType: data.type || 'image/jpeg' });
       if (upErr) throw upErr;
       const { data: { publicUrl } } = supabase.storage.from('book-covers').getPublicUrl(path);
       await sendMessage(`[IMAGE:${publicUrl}]`);
@@ -156,6 +163,21 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
       toast.error('이미지를 보내지 못했어요');
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  /** 앱(iOS): <input type=file> 은 WKWebView에서 업로드가 멈추는 일이 있어(무한로딩),
+   *  책 표지와 같은 Capacitor Camera 경로(pickPhoto→Blob)로 처리한다(#7). */
+  const handleNativePhoto = async (source: 'camera' | 'library') => {
+    setShowAttachSheet(false);
+    try {
+      const blob = await pickPhoto(source);
+      if (!blob) return; // 취소
+      if (blob.size > 5 * 1024 * 1024) { toast.error('이미지는 5MB 이하여야 해요'); return; }
+      await uploadAndSend(blob, blob.type.split('/')[1] || 'jpg');
+    } catch (err) {
+      console.error('이미지 전송 실패:', err);
+      toast.error('이미지를 보내지 못했어요');
     }
   };
 
@@ -915,7 +937,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
             <div className="mx-auto w-9 h-1 rounded-full bg-border mb-2" />
             <button
               type="button"
-              onClick={() => { setShowAttachSheet(false); cameraInputRef.current?.click(); }}
+              onClick={() => { if (canUseNativeCamera) { handleNativePhoto('camera'); } else { setShowAttachSheet(false); cameraInputRef.current?.click(); } }}
               className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-muted transition-colors text-left"
             >
               <Camera className="w-5 h-5 text-primary" />
@@ -923,7 +945,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
             </button>
             <button
               type="button"
-              onClick={() => { setShowAttachSheet(false); imageInputRef.current?.click(); }}
+              onClick={() => { if (canUseNativeCamera) { handleNativePhoto('library'); } else { setShowAttachSheet(false); imageInputRef.current?.click(); } }}
               className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl hover:bg-muted transition-colors text-left"
             >
               <ImageIcon className="w-5 h-5 text-primary" />

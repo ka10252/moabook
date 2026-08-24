@@ -383,7 +383,10 @@ export const useMessages = (conversationId: string | null) => {
           filter: `conversation_id=eq.${conversationId}`,
         },
         (payload) => {
-          setMessages(prev => [...prev, payload.new as Message]);
+          // id 중복 방지 — 최초 로드에 이미 있던 메시지가 realtime으로 또 들어오면
+          // 카드/말풍선이 2개로 겹쳐 보였다(대여 요청 카드가 2개로 보이던 원인, #6a).
+          const msg = payload.new as Message;
+          setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
         }
       )
       .on(
