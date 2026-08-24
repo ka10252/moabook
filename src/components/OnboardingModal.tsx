@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, ArrowLeft, Bell, Upload, Plus, Check, Sparkles, ChevronRight, BookOpen, Clock, MessageCircle, Send, Smartphone, Library, LayoutGrid, Map as MapIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePushNotifications, pushResultMessage } from '@/hooks/usePushNotifications';
+import { requestCameraPhotos } from '@/lib/permissions';
 import { needsHomeScreenInstall } from '@/lib/platform';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,6 +56,9 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
       // 실패 사유를 그대로 알린다 — "거부됨" 한 마디로는 유저가 뭘 해야 할지 모른다
       toast.error(pushResultMessage(result));
     }
+    // 최초 설정(B) — 알림에 이어 카메라·사진첩 권한도 여기서 한 번에 물어본다.
+    // (책 등록 때 카메라/앨범이 필요하다. 거부해도 나중에 프로필 '설정'에서 다시 켤 수 있다.)
+    await requestCameraPhotos();
   };
 
   /** 홈 화면 추가·알림 버튼: iOS 미설치면 설치 안내로, 그 외엔 바로 권한 요청 */

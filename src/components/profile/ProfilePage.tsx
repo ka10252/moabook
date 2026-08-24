@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -60,6 +60,7 @@ import { MrtStationPicker } from '@/components/MrtStationPicker';
 import { getStation } from '@/data/mrtStations';
 import { spineClassFrom } from '@/lib/spineColor';
 import { isNative } from '@/lib/native';
+import { checkCameraPhotos, requestCameraPhotos, openAppSettings, type PermState } from '@/lib/permissions';
 import { TelegramSettings } from '@/components/profile/TelegramSettings';
 import { CharacterEditor } from '@/components/virtual/CharacterEditor';
 import { FaqSection } from '@/components/profile/FaqSection';
@@ -67,7 +68,7 @@ import { TransactionDashboard } from '@/components/transaction/TransactionDashbo
 import { SchoolVerifyModal } from '@/components/profile/SchoolVerifyModal';
 import { passwordSchema } from '@/lib/passwordSchema';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
-import { Ban } from 'lucide-react';
+import { Ban, Camera } from 'lucide-react';
 import { useBadges } from '@/hooks/useBadges';
 import { BadgeStamp, BADGE_META, BADGES, type BadgeId } from '@/components/BadgeStamp';
 import { BadgeDetailSheet } from './BadgeDetailSheet';
@@ -185,6 +186,17 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
   // 학교 이메일 인증 — 별도 팝업(SchoolVerifyModal)으로 분리.
   // 인라인이던 시절, 코드 입력 중 실수로 당겨서 새로고침하면 입력칸이 사라졌다(D).
   const [schoolModalOpen, setSchoolModalOpen] = useState(false);
+
+  // 카메라·사진 권한 상태 — '설정' 화면에서 다시 켜거나 iOS 설정으로 보낼 수 있게.
+  const [camState, setCamState] = useState<PermState>('unsupported');
+  const refreshCamState = useCallback(async () => {
+    if (!isNative) return;
+    const s = await checkCameraPhotos();
+    // 카메라·사진을 하나로 묶어 본다 — 책 등록엔 둘 다 필요하니 하나라도 막히면 '거부'로 취급.
+    setCamState(s.camera === 'denied' || s.photos === 'denied' ? 'denied'
+      : (s.camera === 'granted' && s.photos === 'granted') ? 'granted' : 'prompt');
+  }, []);
+  useEffect(() => { if (view === 'notifications') void refreshCamState(); }, [view, refreshCamState]);
   const [featuredBadge, setFeaturedBadge] = useState<string | null>(null);
   const [badgesPublic, setBadgesPublic] = useState(true);
   const [badgeDetail, setBadgeDetail] = useState<{ id: BadgeId; tier: number | null } | null>(null);
@@ -651,7 +663,7 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
             {/* 메뉴 */}
             <div className="mt-4">
               <MenuRow icon={User} label="프로필 편집" onClick={() => setView('edit')} />
-              <MenuRow icon={Bell} label="알림 설정" onClick={() => setView('notifications')} />
+              <MenuRow icon={Bell} label="설정" onClick={() => setView('notifications')} />
               <MenuRow icon={MessageSquare} label="의견 보내기" onClick={() => setView('feedback')} />
               <MenuRow icon={HelpCircle} label="자주 묻는 질문" onClick={() => setView('faq')} />
               <MenuRow icon={Ban} label="차단 목록" onClick={() => setView('blocked')} />
@@ -835,7 +847,7 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -20 }}
           >
-            <SubHeader title="알림 설정" onBack={() => setView('overview')} />
+            <SubHeader title="설정" onBack={() => setView('overview')} />
 
             {/* iOS는 홈 화면에 추가하지 않으면 푸시를 아예 못 받으므로, 토글 대신 방법을 알려준다. */}
             <div className="mt-4 rounded-[14px] border border-border bg-card p-4 space-y-3">
@@ -949,6 +961,45 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                 </div>
               )}
             </div>
+
+            {/* 카메라·사진 권한 — 책 등록에 필요. 네이티브에서만 노출.
+                최초 설정(온보딩)에서 물어보지만, 여기서 다시 켜거나 iOS 설정으로 보낼 수 있다. */}
+            {isNative && (
+              <div className="mt-4 rounded-[14px] border border-border bg-card p-4 space-y-3">
+                <div className="flex items-center gap-2 text-[15px] font-bold text-foreground">
+                  <Camera className="w-4 h-4 text-primary" />
+                  카메라 · 사진
+                </div>
+                <p className="text-[13px] text-muted-foreground">
+                  책을 등록할 때 사진을 찍거나 앨범에서 고르려면 권한이 필요해요.
+                </p>
+                {camState === 'granted' ? (
+                  <p className="text-[13px] text-primary font-medium">허용됨 ✓</p>
+                ) : camState === 'denied' ? (
+                  <div className="space-y-2">
+                    <p className="text-[13px] text-muted-foreground">
+                      권한이 꺼져 있어요. iPhone <b className="text-foreground">설정 &gt; MOA Book</b>에서
+                      <b className="text-foreground"> 카메라·사진</b>을 켜주세요.
+                    </p>
+                    <button
+                      onClick={async () => { const ok = await openAppSettings(); if (!ok) toast.info('설정 > MOA Book 에서 켜주세요.'); }}
+                      className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary"
+                    >
+                      <Camera className="w-3.5 h-3.5" />
+                      설정에서 켜기
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={async () => { await requestCameraPhotos(); await refreshCamState(); }}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    카메라·사진 권한 허용
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* 텔레그램 연동 — 앱 푸시를 못 받는 웹 유저용. 네이티브 앱은 APNs 푸시가 있어 불필요. */}
             {!isNative && <TelegramSettings />}
