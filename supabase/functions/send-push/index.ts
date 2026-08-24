@@ -99,8 +99,11 @@ serve(async (req) => {
         .select("id", { count: "exact", head: true })
         .eq("user_id", user_id)
         .eq("is_read", false);
+      // 같은 목적지(대화방 등)로 가는 알림을 하나의 그룹으로 쌓는다(카카오톡식).
+      // url 은 대화방마다 conversation_id 가 달라 대화별로 자연히 묶인다.
       const res = await sendApns(tokens, {
         title, body: body ?? "", url: url ?? "/", badge: unread ?? undefined,
+        threadId: url ?? undefined,
       });
       res.forEach((r) => {
         if (r.ok) sent++;

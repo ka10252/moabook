@@ -62,7 +62,7 @@ export interface ApnsResult {
 
 export async function sendApns(
   tokens: string[],
-  msg: { title: string; body: string; url: string; badge?: number },
+  msg: { title: string; body: string; url: string; badge?: number; threadId?: string },
 ): Promise<ApnsResult[]> {
   if (!apnsConfigured()) {
     return tokens.map((t) => ({ token: t, ok: false, dead: false, reason: "apns_not_configured" }));
@@ -89,6 +89,9 @@ export async function sendApns(
             //    그대로 남고, 다음 푸시가 올 때 갱신된다. 완전히 지우려면 배지 플러그인이
             //    따로 필요하다 — 지금은 "대충 맞는 숫자"로 둔다.
             badge: msg.badge,
+            // 같은 대화/목적지 알림을 카카오톡처럼 한 묶음으로 쌓는다(iOS Notification Center 그룹).
+            // thread-id 가 같은 알림들이 하나의 스택으로 겹쳐 보인다.
+            ...(msg.threadId ? { "thread-id": msg.threadId } : {}),
           },
           // 알림을 눌렀을 때 갈 곳. 앱이 이 값을 읽어 화면을 옮긴다.
           url: msg.url,
