@@ -192,14 +192,21 @@ export const TransactionDashboard = ({ isOpen, onClose, partnerId, initialTab }:
                       </span>
                     </div>
 
-                     {/* 대여일 · 반납일 — 언제 빌려가서 언제 돌아왔는지가 기록의 핵심이다 */}
+                     {/* 대여: 대여일 · 반납일(반납 시점이 기록의 핵심).
+                         나눔·판매(purchase): 소유권이 넘어간 '거래일'만 — 반납 개념이 없다. */}
                      <div className="flex items-center justify-between text-sm gap-2">
                        <div className="flex items-center gap-2 text-muted-foreground min-w-0">
                          <Calendar className="w-4 h-4 shrink-0" />
                          <span className="truncate">
-                           대여일: {formatDate(transaction.start_date)}
-                           <span className="mx-1.5 text-muted-foreground/50">·</span>
-                           {returnLine(transaction).label}: {returnLine(transaction).value}
+                           {transaction.type === 'rent' ? (
+                             <>
+                               대여일: {formatDate(transaction.start_date)}
+                               <span className="mx-1.5 text-muted-foreground/50">·</span>
+                               {returnLine(transaction).label}: {returnLine(transaction).value}
+                             </>
+                           ) : (
+                             <>거래일: {formatDate(transaction.start_date)}</>
+                           )}
                          </span>
                        </div>
                        {tab === 'active' && transaction.isMine && transaction.type === 'rent' && (
