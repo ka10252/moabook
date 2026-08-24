@@ -179,7 +179,7 @@ export const CommunityPage = ({ onNavigateToBookshelf, onOpenBoard, onOpenChatFo
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-[15px] h-[15px] text-faint" />
                   <Input
                     type="text"
-                    placeholder="커뮤니티 검색…"
+                    placeholder="커뮤니티 검색"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-9 h-11 text-xs bg-card border-border rounded-xl"

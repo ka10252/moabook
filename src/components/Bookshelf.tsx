@@ -25,7 +25,12 @@ import { supabase } from '@/integrations/supabase/client';
 //    이 모듈 안에서 전역 Map 생성자를 가려 `new Map<...>()`이 "Map is not a constructor"로 터진다.
 import { ChevronDown, Loader2, BookOpen, Heart, History, Search, X, MapPin, SlidersHorizontal, LayoutGrid, Library, Map as MapIcon, ArrowLeft, Star, Tag } from 'lucide-react';
 import { BookMapView } from '@/components/BookMapView';
-import { STATION_DISTRICTS, MRT_STATIONS, getStation } from '@/data/mrtStations';
+import { MRT_STATIONS, getStation, SG_REGION_ORDER } from '@/data/mrtStations';
+
+// 관심 지역 필터는 세분화된 district 대신 큰 권역(중부/서부/동부/북동부/북부)으로 고른다.
+// 한 눈에 옵션이 들어오도록(옵션 5개). 책의 owner.district 를 권역으로 매핑한다.
+const DISTRICT_TO_REGION = new Map<string, string>();
+MRT_STATIONS.forEach((s) => { if (s.district) DISTRICT_TO_REGION.set(s.district, s.region); });
 import { BookCover } from './BookCover';
 
 import { toast } from 'sonner';
@@ -132,7 +137,6 @@ export const Bookshelf = ({
   const cameFromCommunity = !!initialCommunityId && activeFilter === initialCommunityId;
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [selectedDistricts, setSelectedDistricts] = useState<string[]>([]);
-  const [availableDistricts, setAvailableDistricts] = useState<string[]>([]);
   const [districtDropdownOpen, setDistrictDropdownOpen] = useState(false);
   // 역 단위 필터. 지역(planning area)은 몇 km라 "이 역 근처"를 못 고른다.
   const [selectedStations, setSelectedStations] = useState<string[]>([]);
@@ -283,11 +287,12 @@ export const Bookshelf = ({
     return counts;
   }, [allBooks]);
 
-  const bookCountByDistrict = useMemo(() => {
+  // 권역(중부/서부/…)별 책 수 — owner.district 를 권역으로 접어서 센다.
+  const bookCountByRegion = useMemo(() => {
     const counts = new Map<string, number>();
     allBooks.forEach((b) => {
-      const d = b.owner?.district;
-      if (d) counts.set(d, (counts.get(d) ?? 0) + 1);
+      const region = b.owner?.district ? DISTRICT_TO_REGION.get(b.owner.district) : undefined;
+      if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
     });
     return counts;
   }, [allBooks]);
@@ -303,17 +308,14 @@ export const Bookshelf = ({
       });
   }, [bookCountByStation, favStations]);
 
-  useEffect(() => {
-    setAvailableDistricts(STATION_DISTRICTS);
-  }, []);
-
+  // 관심 지역 옵션 = 큰 권역 5개. 별표한 권역이 위로, 나머지는 정해진 순서(중부→북부)대로.
   const districtOptions = useMemo(
-    () => [...availableDistricts].sort((a, b) => {
+    () => [...SG_REGION_ORDER].sort((a, b) => {
       const fav = Number(favDistricts.includes(b)) - Number(favDistricts.includes(a));
       if (fav !== 0) return fav;
-      return a.localeCompare(b);
+      return SG_REGION_ORDER.indexOf(a) - SG_REGION_ORDER.indexOf(b);
     }),
-    [availableDistricts, favDistricts],
+    [favDistricts],
   );
 
   const getFilterLabel = () => {
@@ -372,8 +374,9 @@ export const Bookshelf = ({
       if (!st || !selectedStations.includes(st)) return false;
     }
     if (selectedDistricts.length > 0) {
-      const d = book.owner?.district;
-      if (!d || !selectedDistricts.includes(d)) return false;
+      // selectedDistricts 는 이제 권역(중부/서부/…). 책의 district 를 권역으로 접어 비교한다.
+      const region = book.owner?.district ? DISTRICT_TO_REGION.get(book.owner.district) : undefined;
+      if (!region || !selectedDistricts.includes(region)) return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -1141,7 +1144,7 @@ export const Bookshelf = ({
       <Dialog open={showFilterSheet} onOpenChange={v => { setShowFilterSheet(v); if (!v) { setDistrictDropdownOpen(false); setStationDropdownOpen(false); setStationQuery(""); setDistrictQuery(""); } }}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl mb-[4vh] overflow-x-hidden">
           <DialogHeader>
-            <DialogTitle className="text-left text-base">필터 / 정렬</DialogTitle>
+            <DialogTitle className="font-sans text-left text-base">필터 / 정렬</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-5">
@@ -1196,7 +1199,7 @@ export const Bookshelf = ({
                 <span className="flex items-center gap-1.5 text-left min-w-0">
                   <MapIcon className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   {selectedStations.length === 0
-                    ? <span className="text-muted-foreground">역 선택 (복수 가능)</span>
+                    ? <span className="text-muted-foreground">MRT 선택</span>
                     : <span className="text-foreground font-medium truncate">
                         {selectedStations.map(id => getStation(id)?.name ?? id).join(', ')}
                       </span>
@@ -1213,8 +1216,8 @@ export const Bookshelf = ({
                         type="text"
                         value={stationQuery}
                         onChange={(e) => setStationQuery(e.target.value)}
-                        placeholder="역 이름 검색 (Clementi, 클레멘티, 노선 EW)"
-                        className="w-full h-9 px-3 rounded-lg bg-muted/50 border-0 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary outline-none"
+                        placeholder="MRT 이름 검색"
+                        className="w-full h-9 px-3 rounded-lg bg-muted/50 border-0 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary outline-none"
                       />
                     </div>
                   )}
@@ -1317,7 +1320,7 @@ export const Bookshelf = ({
                 <span className="flex items-center gap-1.5 text-left min-w-0">
                   <MapPin className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   {selectedDistricts.length === 0
-                    ? <span className="text-muted-foreground">지역 선택 (복수 가능)</span>
+                    ? <span className="text-muted-foreground">지역 선택</span>
                     : <span className="text-foreground font-medium truncate">{selectedDistricts.join(', ')}</span>
                   }
                 </span>
@@ -1332,8 +1335,8 @@ export const Bookshelf = ({
                       type="text"
                       value={districtQuery}
                       onChange={(e) => setDistrictQuery(e.target.value)}
-                      placeholder="지역 검색 (Clementi, Tampines)"
-                      className="w-full h-9 px-3 rounded-lg bg-muted/50 border-0 text-xs text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary outline-none"
+                      placeholder="지역 검색"
+                      className="w-full h-9 px-3 rounded-lg bg-muted/50 border-0 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary outline-none"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-px bg-border max-h-56 overflow-y-auto">
@@ -1341,7 +1344,7 @@ export const Bookshelf = ({
                       .filter(d => !districtQuery.trim() || d.toLowerCase().includes(districtQuery.trim().toLowerCase()))
                       .map(d => {
                       const checked = selectedDistricts.includes(d);
-                      const dCount = bookCountByDistrict.get(d) ?? 0;
+                      const dCount = bookCountByRegion.get(d) ?? 0;
                       const dFaved = favDistricts.includes(d);
                       return (
                         <div

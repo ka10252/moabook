@@ -722,9 +722,14 @@ export const CommunityDetailModal = ({
                 <AlertDialogTitle>멤버를 방출하시겠습니까?</AlertDialogTitle>
                 <AlertDialogDescription>
                   {confirmKick?.profile?.nickname || '이 멤버'}님을 커뮤니티에서 방출합니다.
+                  {/* 최초 방출부터 3진아웃 규칙을 알린다 */}
+                  <span className="block mt-2 text-muted-foreground">
+                    같은 멤버를 <b className="text-foreground">3회 방출</b>하면 이 커뮤니티에 다시 가입할 수 없어요
+                    {confirmKick && (confirmKick.kick_count || 0) > 0 && ` (현재 ${confirmKick.kick_count}/3회)`}.
+                  </span>
                   {confirmKick && (confirmKick.kick_count || 0) >= 2 && (
-                    <span className="block mt-2 text-destructive font-medium">
-                      ⚠️ 3회 방출 시 영구 차단됩니다!
+                    <span className="block mt-1 text-destructive font-medium">
+                      ⚠️ 이번 방출로 영구 차단됩니다!
                     </span>
                   )}
                 </AlertDialogDescription>

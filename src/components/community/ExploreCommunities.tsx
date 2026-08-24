@@ -49,8 +49,6 @@ export const ExploreCommunities = ({
 
   return (
     <section className="space-y-1">
-      <p className="font-display italic text-[17px] text-foreground px-0.5 mb-2">커뮤니티</p>
-
       {communities.map((community, index) => {
         const isJoined = joinedCommunityIds.has(community.id);
 
