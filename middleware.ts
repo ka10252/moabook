@@ -11,7 +11,9 @@ import { next } from '@vercel/edge';
 export const config = { matcher: '/' };
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || '';
-const SUPABASE_ANON = process.env.VITE_SUPABASE_ANON_KEY || '';
+// ⚠️ 이 프로젝트의 anon 키 이름은 VITE_SUPABASE_PUBLISHABLE_KEY 다(ANON_KEY 아님).
+const SUPABASE_ANON =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
 // 링크 미리보기를 읽어가는 크롤러들
 const BOT_RE = /facebookexternalhit|Facebot|kakaotalk|Twitterbot|Slackbot|TelegramBot|Discordbot|WhatsApp|LinkedInBot|Line|Pinterest|redditbot|Applebot|Google-InspectionTool|bingbot/i;
@@ -24,6 +26,22 @@ async function sb(path: string): Promise<any[] | null> {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
       headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+// 커뮤니티는 RLS로 anon 직접 조회가 막혀 있어(초대 미리보기용) SECURITY DEFINER RPC로 읽는다.
+async function rpc(fn: string, body: Record<string, unknown>): Promise<any[] | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
     });
     if (!res.ok) return null;
     return await res.json();
@@ -79,9 +97,9 @@ export default async function middleware(request: Request) {
     }
   }
 
-  // 커뮤니티 초대 카드
+  // 커뮤니티 초대 카드 — RLS 우회용 RPC로 미리보기 정보만 읽는다.
   if (invite) {
-    const rows = await sb(`communities?invite_token=eq.${encodeURIComponent(invite)}&select=name,cover_url,member_count&limit=1`);
+    const rows = await rpc('community_preview', { p_token: invite });
     const c = rows?.[0];
     if (c?.name) {
       return html(page({

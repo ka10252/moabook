@@ -537,19 +537,19 @@ export const CommunityDetailModal = ({
                         </Button>
                       </>
                     )}
+                    {/* 멤버 나가기 — 초대(왼쪽) 바로 옆에 붙인다(#) */}
+                    {isMember && !isOwner && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setConfirmLeave(true)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 h-8 px-2"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>나가기</span>
+                      </Button>
+                    )}
                   </div>
-                )}
-                {/* 멤버 본인 나가기 (방장 제외) */}
-                {isMember && !isOwner && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setConfirmLeave(true)}
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 h-8 px-2"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    <span>나가기</span>
-                  </Button>
                 )}
               </div>
 
