@@ -82,5 +82,11 @@ export default async function handler(req: Request) {
     },
   }, cover, right);
 
-  return new ImageResponse(root, { width: 1200, height: 630, fonts: fonts.length ? fonts : undefined });
+  return new ImageResponse(root, {
+    width: 1200,
+    height: 630,
+    fonts: fonts.length ? fonts : undefined,
+    // 한 번 만든 카드는 CDN에 오래 캐시 — 크롤러가 다시 가져올 때 즉시(콜드 스타트/타임아웃 방지).
+    headers: { 'cache-control': 'public, max-age=86400, s-maxage=86400, immutable' },
+  });
 }
