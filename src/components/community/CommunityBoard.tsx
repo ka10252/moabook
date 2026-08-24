@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { BookMode } from '@/lib/bookMode';
+import { useBookSearch } from '@/hooks/useBookSearch';
 
 interface PostBook {
   id: string;
@@ -314,15 +315,13 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
   const [submitting, setSubmitting] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Book attachment state
+  // Book attachment state — 책 연결은 알라딘(전체 책) 검색을 쓴다(#9d).
   const [selectedBook, setSelectedBook] = useState<PostBook | null>(null);
   const [showBookSearch, setShowBookSearch] = useState(false);
   const [bookQuery, setBookQuery] = useState('');
-  const [bookResults, setBookResults] = useState<PostBook[]>([]);
-  const [searchingBooks, setSearchingBooks] = useState(false);
   const bookSearchRef = useRef<HTMLInputElement>(null);
-  // 커뮤니티 책 전체 집합(책등뷰/지도뷰가 쓰는 규칙과 동일) — 검색은 이걸 로컬 필터한다.
-  const [communityBooks, setCommunityBooks] = useState<PostBook[]>([]);
+  const { results: bookResults, isSearching: searchingBooks, searchBooks: searchAladin, clearResults: clearBookResults } = useBookSearch();
+  const [attaching, setAttaching] = useState(false); // 알라딘 결과로 책 만들고 연결하는 중
   // 검색 결과가 없을 때 직접 등록
   const [manualOpen, setManualOpen] = useState(false);
   const [manualAuthor, setManualAuthor] = useState('');
@@ -354,70 +353,45 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
       setTimeout(() => bookSearchRef.current?.focus(), 50);
     } else {
       setBookQuery('');
-      setBookResults([]);
+      clearBookResults();
+      setManualOpen(false);
     }
   }, [showBookSearch]);
 
-  // 커뮤니티 책 집합 로드 — CommunityShelfPanel 과 같은 규칙:
-  //  ① 이 커뮤니티에 '공개'로 지정된 커뮤니티 전용 책 + ② 멤버 전체공개 책(여기서 '숨김' 아닌 것)
-  // 예전 검색은 community_id=communityId 만 봐서, 전체공개로 올라온 대부분의 책이 안 잡혔다(F).
-  useEffect(() => {
-    if (!isOpen || !isMember) return;
-    let alive = true;
-    (async () => {
-      const { data: memberRows } = await supabase
-        .from('community_members')
-        .select('user_id')
-        .eq('community_id', communityId)
-        .eq('is_banned', false);
-      const memberIds = (memberRows ?? []).map((r) => (r as { user_id: string }).user_id);
-
-      const { data: visRows } = await supabase
-        .from('book_community_visibility' as never)
-        .select('book_id, visible')
-        .eq('community_id', communityId);
-      const vis = new Map<string, boolean>(
-        ((visRows ?? []) as unknown as { book_id: string; visible: boolean }[]).map((r) => [r.book_id, r.visible]),
-      );
-
-      const cols = 'id, title, author, cover_url, mode, condition, is_public, hidden_at';
-      const [assigned, memberPublic] = await Promise.all([
-        supabase.from('books').select(cols).eq('is_public', false),
-        memberIds.length
-          ? supabase.from('books').select(cols).eq('is_public', true).in('owner_id', memberIds)
-          : Promise.resolve({ data: [] as unknown[], error: null }),
-      ]);
-      if (!alive) return;
-
-      const byId = new Map<string, PostBook>();
-      for (const row of [...(assigned.data ?? []), ...(memberPublic.data ?? [])]) {
-        const r = row as PostBook & { is_public: boolean; hidden_at: string | null };
-        if (r.hidden_at) continue;
-        const flag = vis.get(r.id);
-        // 전체공개=기본 노출(단 '숨김'이면 제외), 커뮤니티전용=이 커뮤니티가 '공개'로 들어있을 때만
-        if (r.is_public ? flag === false : flag !== true) continue;
-        byId.set(r.id, { id: r.id, title: r.title, author: r.author, cover_url: r.cover_url, mode: r.mode, condition: r.condition });
-      }
-      setCommunityBooks([...byId.values()]);
-    })();
-    return () => { alive = false; };
-  }, [isOpen, isMember, communityId]);
-
+  // 책 연결 검색 = 알라딘(전체 책). 커뮤니티 책만 뜨던 걸 바꾸고, mount 시 커뮤니티 책을
+  // 통째로 불러오던 것도 없애 속도를 줄였다(#9d).
   useEffect(() => {
     if (!showBookSearch) return;
-    if (!bookQuery.trim()) { setBookResults([]); return; }
-    const timer = setTimeout(() => searchBooks(bookQuery), 200);
+    if (!bookQuery.trim()) { clearBookResults(); return; }
+    const timer = setTimeout(() => searchAladin(bookQuery.trim()), 250);
     return () => clearTimeout(timer);
-  }, [bookQuery, communityBooks]);
+  }, [bookQuery, showBookSearch]);
 
-  const searchBooks = (query: string) => {
-    setSearchingBooks(true);
-    const q = query.trim().toLowerCase();
-    const hits = communityBooks
-      .filter((b) => b.title.toLowerCase().includes(q) || (b.author ?? '').toLowerCase().includes(q))
-      .slice(0, 8);
-    setBookResults(hits);
-    setSearchingBooks(false);
+  // 알라딘 결과를 골랐을 때 — 그 책을 이 커뮤니티 전용 책으로 만들어(공개 지정) 게시글에 연결.
+  const attachAladinBook = async (r: { title: string; author: string; cover: string | null }) => {
+    if (!user || attaching) return;
+    setAttaching(true);
+    try {
+      const { data, error } = await supabase
+        .from('books')
+        .insert({
+          title: r.title, author: r.author || '', cover_url: r.cover ?? null,
+          mode: 'give' as BookMode, allow_give: true, condition: 'good',
+          is_public: false, community_id: communityId, owner_id: user.id,
+        } as never)
+        .select('id, title, author, cover_url, mode, condition')
+        .single();
+      if (error || !data) { toast.error('책 연결에 실패했어요.'); return; }
+      const created = data as PostBook;
+      await supabase.from('book_community_visibility' as never)
+        .upsert({ book_id: created.id, community_id: communityId, visible: true } as never);
+      setSelectedBook(created);
+      setShowBookSearch(false);
+    } catch {
+      toast.error('책 연결에 실패했어요.');
+    } finally {
+      setAttaching(false);
+    }
   };
 
   // 검색 결과가 없을 때 직접 책 등록 — 이 커뮤니티 전용 책으로 만들고(공개 지정) 바로 첨부한다.
@@ -637,12 +611,13 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
                       ) : bookResults.length > 0 ? (
                         bookResults.map(b => (
                           <button
-                            key={b.id}
-                            className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors text-left border-b border-border last:border-0"
-                            onClick={() => { setSelectedBook(b); setShowBookSearch(false); }}
+                            key={b.key}
+                            disabled={attaching}
+                            className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors text-left border-b border-border last:border-0 disabled:opacity-60"
+                            onClick={() => attachAladinBook(b)}
                           >
-                            {b.cover_url ? (
-                              <img src={b.cover_url} loading="lazy" decoding="async" className="w-8 h-10 object-cover rounded shrink-0" />
+                            {b.cover ? (
+                              <img src={b.cover} loading="lazy" decoding="async" className="w-8 h-10 object-cover rounded shrink-0" />
                             ) : (
                               <div className="w-8 h-10 rounded bg-primary/10 flex items-center justify-center shrink-0">
                                 <BookOpen className="w-4 h-4 text-primary" />
@@ -652,6 +627,7 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
                               <p className="text-sm font-medium text-foreground truncate">{b.title}</p>
                               <p className="text-xs text-muted-foreground truncate">{b.author}</p>
                             </div>
+                            {attaching && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground shrink-0" />}
                           </button>
                         ))
                       ) : manualOpen ? (

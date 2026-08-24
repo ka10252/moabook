@@ -193,7 +193,15 @@ export const BookDetailWithActions = ({
     } else {
       const { error } = await supabase.from('book_waitlist').insert({ book_id: book.id, user_id: currentUserId });
       if (error) { toast.error('대기 등록에 실패했습니다'); }
-      else { setIsInWaitlist(true); setWaitlistCount(c => c + 1); toast.success('대기열에 등록되었습니다. 반납 시 알림을 드릴게요!'); }
+      else {
+        setIsInWaitlist(true);
+        setWaitlistCount(c => c + 1);
+        // 대기 신청하면 관심 도서에도 담고(#6b), 관심 도서 목록을 열어 보여준다.
+        if (!isLiked && onToggleLike) { try { await onToggleLike(book); } catch { /* 담기 실패해도 대기는 유효 */ } }
+        toast.success('대기 신청했어요! 반납되면 바로 알려드릴게요.');
+        onClose();
+        window.dispatchEvent(new Event('moa:open-liked'));
+      }
     }
     setWaitlistLoading(false);
   };
@@ -300,7 +308,7 @@ export const BookDetailWithActions = ({
                         eyebrow·배지·배지 세 곳에 흩어져 같은 말을 세 번 했다. */}
                     {/* 여러 방식이면 영문 eyebrow(FOR RENT · FREE TO TAKE)와 한글 상태를 모두 표기.
                         길어지면 flex-wrap으로 다음 줄로 자연스럽게 감기고, pr-6으로 X와 겹치지 않게 한다. */}
-                    <div className="flex items-center gap-1.5 flex-wrap pr-6">
+                    <div className="flex items-center gap-1.5 min-w-0 pr-1">
                       <span
                         className={cn(
                           'w-2 h-2 rounded-full shrink-0',
@@ -327,7 +335,7 @@ export const BookDetailWithActions = ({
                       </span>
                       <span
                         className={cn(
-                          'text-[13px] font-semibold',
+                          'text-[13px] font-semibold truncate min-w-0',
                           book.status === 'available'
                             ? 'text-green-600 dark:text-green-500'
                             : book.status === 'rented'

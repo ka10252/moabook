@@ -314,17 +314,10 @@ export const CommunityDetailModal = ({
     setInviteLoading(true);
     let token = inviteToken;
     if (!token) {
-      // Generate a new token and save it
-      token = Array.from(crypto.getRandomValues(new Uint8Array(6)))
-        .map(b => b.toString(36).padStart(2, '0'))
-        .join('')
-        .toUpperCase()
-        .slice(0, 8);
-      const { error } = await supabase
-        .from('communities')
-        .update({ invite_token: token } as any)
-        .eq('id', community.id);
-      if (error) { toast.error('초대 링크 생성에 실패했습니다'); setInviteLoading(false); return; }
+      // 멤버 누구나 생성 가능하도록 SECURITY DEFINER RPC로 토큰을 보장한다(#9b).
+      const { data, error } = await supabase.rpc('ensure_community_invite' as any, { p_community_id: community.id });
+      if (error || !data) { toast.error('초대 링크 생성에 실패했습니다'); setInviteLoading(false); return; }
+      token = data as string;
       setInviteToken(token);
     }
     const url = `${window.location.origin}/?invite=${token}`;
@@ -502,8 +495,9 @@ export const CommunityDetailModal = ({
                 <span className="text-sm font-medium text-foreground">
                   멤버 ({members.length})
                 </span>
-                {isOwner && (
+                {(isOwner || isMember) && (
                   <div className="flex items-center gap-1">
+                    {/* 초대 링크는 멤버 누구나 생성/복사 가능(#9b) */}
                     <Button
                       size="sm"
                       variant="ghost"
@@ -520,24 +514,29 @@ export const CommunityDetailModal = ({
                       )}
                       <span className="hidden sm:inline">{inviteCopied ? '복사됨' : '초대'}</span>
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setShowEditModal(true)}
-                      className="text-primary hover:text-primary hover:bg-primary/10 gap-1 h-8 px-2"
-                    >
-                      <Pencil className="w-4 h-4" />
-                      <span className="hidden sm:inline">수정</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setConfirmDelete(true)}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 h-8 px-2"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span className="hidden sm:inline">삭제</span>
-                    </Button>
+                    {/* 수정·삭제는 방장만 */}
+                    {isOwner && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setShowEditModal(true)}
+                          className="text-primary hover:text-primary hover:bg-primary/10 gap-1 h-8 px-2"
+                        >
+                          <Pencil className="w-4 h-4" />
+                          <span className="hidden sm:inline">수정</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setConfirmDelete(true)}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 h-8 px-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          <span className="hidden sm:inline">삭제</span>
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
                 {/* 멤버 본인 나가기 (방장 제외) */}

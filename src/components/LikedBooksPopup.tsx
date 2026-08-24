@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Heart, BookOpen, Loader2 } from 'lucide-react';
 import { useLikedBooks } from '@/hooks/useLikedBooks';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Book } from '@/types/book';
 import { DefaultBookCover } from '@/components/DefaultBookCover';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface LikedBooksPopupProps {
   isOpen: boolean;
@@ -14,11 +16,37 @@ interface LikedBooksPopupProps {
 
 export const LikedBooksPopup = ({ isOpen, onClose, onBookClick }: LikedBooksPopupProps) => {
   const { likedBooks, loading, unlikeBook, refresh } = useLikedBooks();
+  const { user } = useAuth();
+  // 관심 도서 중 내가 대기 신청한 책의 '몇 번째' 순번(#6b)
+  const [waitPos, setWaitPos] = useState<Record<string, number>>({});
 
   // Re-fetch whenever popup opens so it stays in sync with heart button actions
   useEffect(() => {
     if (isOpen) refresh();
   }, [isOpen]);
+
+  // 대기 순번 계산 — 관심 도서들의 대기열을 신청 순서대로 읽어 내 위치를 찾는다.
+  useEffect(() => {
+    if (!isOpen || !user || likedBooks.length === 0) { setWaitPos({}); return; }
+    let alive = true;
+    (async () => {
+      const ids = likedBooks.map((l) => l.book_id);
+      const { data } = await supabase
+        .from('book_waitlist')
+        .select('book_id, user_id, created_at')
+        .in('book_id', ids)
+        .order('created_at', { ascending: true });
+      if (!alive || !data) return;
+      const rankByBook: Record<string, number> = {};
+      const seen: Record<string, number> = {};
+      for (const row of data as { book_id: string; user_id: string }[]) {
+        seen[row.book_id] = (seen[row.book_id] ?? 0) + 1;
+        if (row.user_id === user.id) rankByBook[row.book_id] = seen[row.book_id];
+      }
+      setWaitPos(rankByBook);
+    })();
+    return () => { alive = false; };
+  }, [isOpen, user?.id, likedBooks]);
 
   const handleUnlike = async (e: React.MouseEvent, bookId: string) => {
     e.stopPropagation();
@@ -114,6 +142,11 @@ export const LikedBooksPopup = ({ isOpen, onClose, onBookClick }: LikedBooksPopu
                           <p className="text-xs text-muted-foreground truncate">
                             {item.book?.author || ''}
                           </p>
+                          {waitPos[item.book_id] && (
+                            <span className="inline-block mt-1 text-[11px] font-semibold text-primary bg-primary/10 rounded-full px-2 py-0.5">
+                              대기 {waitPos[item.book_id]}번째
+                            </span>
+                          )}
                         </div>
 
                         {/* Unlike button */}

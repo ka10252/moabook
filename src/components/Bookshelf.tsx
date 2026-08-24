@@ -167,6 +167,12 @@ export const Bookshelf = ({
   useBackClose(showFilterSheet, () => setShowFilterSheet(false));
   useBackClose(showLikedBooks, () => setShowLikedBooks(false));
   useBackClose(showTransactionDashboard, () => setShowTransactionDashboard(false));
+  // 대기 신청 → 관심 도서 팝업 자동 열기(#6b)
+  useEffect(() => {
+    const open = () => setShowLikedBooks(true);
+    window.addEventListener('moa:open-liked', open);
+    return () => window.removeEventListener('moa:open-liked', open);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'title' | 'author'>('newest');
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
