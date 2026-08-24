@@ -5,7 +5,7 @@ import { X, MessageCircle, Heart, Edit2, Trash2, Loader2, Clock, Flag, BookOpen,
 import { shareBook } from '@/lib/nativeShare';
 import { Book } from '@/types/book';
 import { BookReviewSection } from '@/components/review/BookReviewSection';
-import { BookMode, MODE_EYEBROW, MODE_CTA, availabilityLabel } from '@/lib/bookMode';
+import { BookMode, MODE_CTA, availabilityLabel, combinedModeEyebrow } from '@/lib/bookMode';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -104,6 +104,8 @@ export const BookDetailWithActions = ({
   const [waitlistLoading, setWaitlistLoading] = useState(false);
   // 내가 지금 이 책을 빌리고 있는가 — 그렇다면 '대기 신청'이 아니라 비활성 '대여중'을 보여준다
   const [isMyBorrow, setIsMyBorrow] = useState(false);
+  // 업로드한 표지 사진 확대 보기(#3)
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [siblingBooks, setSiblingBooks] = useState<SiblingBook[]>([]);
   // 내가 이미 대여/나눔 요청을 보낸 적 있는지 — "첫 요청은 무료" 게이트 판단용.
   // 요청은 거래(transactions)가 아니라 메시지로 남으므로 메시지에서 센다.
@@ -284,7 +286,10 @@ export const BookDetailWithActions = ({
                 <div className="flex gap-4">
                   <div className="w-[92px] shrink-0 aspect-[2/3] rounded-xl overflow-hidden shadow-hip">
                     {hasValidCover ? (
-                      <img src={book.cover} alt={book.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      // 업로드한 사진은 눌러서 크게 볼 수 있다(#3)
+                      <button type="button" onClick={() => setZoomOpen(true)} className="w-full h-full cursor-zoom-in" aria-label="표지 크게 보기">
+                        <img src={book.cover} alt={book.title} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                      </button>
                     ) : (
                       <DefaultBookCover title={book.title} author={book.author} className="w-full h-full" />
                     )}
@@ -306,9 +311,19 @@ export const BookDetailWithActions = ({
                             : 'bg-muted-foreground'
                         )}
                       />
-                      {/* 여러 방식이면 기본 0.3em 자간이 너무 넓어 줄바꿈을 유발 → 자간을 좁혀 한 줄에 담기게 */}
-                      <span className="eyebrow" style={modesForLabel.length > 1 ? { letterSpacing: '0.08em' } : undefined}>
-                        {modesForLabel.map((m) => MODE_EYEBROW[m]).join(' · ')}
+                      {/* 영문 라벨은 무조건 한 줄. 'FOR' 를 한 번만 쓰고(FOR RENT, SALE) 방식이
+                          많을수록 자간·글자를 줄여 한 줄에 담는다. 한글 상태는 다음 줄로 넘어가도 됨. */}
+                      <span
+                        className="eyebrow whitespace-nowrap shrink-0"
+                        style={
+                          modesForLabel.length >= 3
+                            ? { letterSpacing: '0.02em', fontSize: '10px' }
+                            : modesForLabel.length === 2
+                            ? { letterSpacing: '0.06em' }
+                            : undefined
+                        }
+                      >
+                        {combinedModeEyebrow(modesForLabel)}
                       </span>
                       <span
                         className={cn(
@@ -635,6 +650,30 @@ export const BookDetailWithActions = ({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* 표지 사진 확대 보기(#3) — 탭하면 전체화면, 다시 탭하면 닫힘 */}
+      {zoomOpen && hasValidCover && (
+        <div
+          data-ptr-ignore
+          className="fixed inset-0 z-[90] bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setZoomOpen(false)}
+        >
+          <img
+            src={book.cover}
+            alt={book.title}
+            className="max-w-full max-h-full object-contain rounded-lg"
+            style={{ maxHeight: 'calc(100vh - 2rem)' }}
+          />
+          <button
+            onClick={() => setZoomOpen(false)}
+            aria-label="닫기"
+            className="absolute right-4 rounded-full bg-white/15 p-2 text-white"
+            style={{ top: 'calc(var(--safe-top) + 0.75rem)' }}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      )}
     </>
   );
 };

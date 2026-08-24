@@ -12,7 +12,6 @@ import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { initDeepLinks } from "@/lib/deepLink";
 import { initNativePushTaps } from "@/lib/nativePush";
-import { toast } from "sonner";
 import { AuthPage } from "@/pages/AuthPage";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -78,11 +77,10 @@ const AppRoutes = () => {
   useEffect(() => {
     void initNativePushTaps(
       (path) => navigateRef.current(path, { replace: true }),
-      ({ title, body, url }) => {
-        toast(title, {
-          description: body || undefined,
-          action: { label: '보기', onClick: () => navigateRef.current(url, { replace: true }) },
-        });
+      (_fg) => {
+        // 네이티브 포그라운드 푸시 알림 — 토스트는 useNotifications(실시간)가 담당한다.
+        // 여기서 또 띄우면 같은 알림이 2개(보기 버튼 있는 것/없는 것)로 겹친다(#4).
+        // 그래서 여기서는 아무것도 띄우지 않는다. (탭했을 때의 딥링크 이동은 위 첫 콜백이 처리)
       },
     );
   }, []);

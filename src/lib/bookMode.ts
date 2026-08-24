@@ -31,6 +31,14 @@ export const MODE_EYEBROW: Record<BookMode, string> = {
   give: 'GIVEAWAY',
 };
 
+/** 여러 방식을 한 줄에 담는 짧은 영문 라벨 — 'FOR RENT · FOR SALE …'는 길어 줄바꿈되므로
+ *  'FOR' 를 한 번만 쓰고 콤마로 묶는다. 예: [rent,sell] → 'FOR RENT, SALE'. 단일이면 기존 라벨. */
+const MODE_WORD: Record<BookMode, string> = { rent: 'RENT', sell: 'SALE', give: 'GIVE' };
+export const combinedModeEyebrow = (modes: BookMode[]): string => {
+  if (modes.length <= 1) return MODE_EYEBROW[modes[0] ?? 'rent'];
+  return `FOR ${modes.map((m) => MODE_WORD[m]).join(', ')}`;
+};
+
 /** 상세 시트의 행동 버튼 */
 export const MODE_CTA: Record<BookMode, string> = {
   rent: '대여 신청',

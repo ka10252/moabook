@@ -341,7 +341,7 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
                   value={formData.author}
                   onChange={(e) => setFormData((prev) => ({ ...prev, author: e.target.value }))}
                   placeholder="저자 이름"
-                  className="h-11 text-[15px] bg-card border-border rounded-xl"
+                  className="h-11 text-[13px] bg-card border-border rounded-xl"
                 />
               </div>
 
@@ -352,7 +352,7 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
                   onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="책에 대한 간단한 설명…"
                   rows={3}
-                  className="text-[15px] bg-card border-border rounded-xl resize-none"
+                  className="text-[13px] bg-card border-border rounded-xl resize-none"
                 />
               </div>
             </>

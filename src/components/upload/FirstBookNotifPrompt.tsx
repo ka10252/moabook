@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookCheck, Send, ChevronDown, Share } from 'lucide-react';
+import { BookCheck, Send, ChevronDown, Share, Bell, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { isNative } from '@/lib/native';
+import { usePushNotifications, pushResultMessage } from '@/hooks/usePushNotifications';
 
 const TELEGRAM_BOT = 'MOAbook_bot';
 
@@ -21,6 +23,14 @@ export const FirstBookNotifPrompt = ({ isOpen, onClose }: Props) => {
   const { user } = useAuth();
   const [showInstall, setShowInstall] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const { requestAndSubscribe, loading: pushLoading } = usePushNotifications();
+
+  // 네이티브: 텔레그램 없이 앱 알림만 켠다.
+  const enableAppPush = async () => {
+    const r = await requestAndSubscribe();
+    (r === 'granted' ? toast.success : toast.error)(pushResultMessage(r));
+    if (r === 'granted') onClose();
+  };
 
   const connectTelegram = async () => {
     if (!user || connecting) return;
@@ -58,30 +68,43 @@ export const FirstBookNotifPrompt = ({ isOpen, onClose }: Props) => {
               대여 요청을 놓치지 않으려면 알림을 켜세요.
             </p>
 
-            <button
-              onClick={connectTelegram}
-              disabled={connecting}
-              className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 disabled:opacity-70"
-            >
-              <Send className="w-4 h-4" /> 텔레그램으로 알림 받기
-            </button>
+            {isNative ? (
+              /* 네이티브: 텔레그램 없이 앱 알림만 */
+              <button
+                onClick={enableAppPush}
+                disabled={pushLoading}
+                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 disabled:opacity-70"
+              >
+                {pushLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Bell className="w-4 h-4" /> 앱 알림 켜기</>}
+              </button>
+            ) : (
+              <>
+                <button
+                  onClick={connectTelegram}
+                  disabled={connecting}
+                  className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 disabled:opacity-70"
+                >
+                  <Send className="w-4 h-4" /> 텔레그램으로 알림 받기
+                </button>
 
-            <button
-              onClick={() => setShowInstall((v) => !v)}
-              className="mt-3 mx-auto flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
-            >
-              텔레그램을 안 쓴다면, 홈 화면에 추가해 앱 알림으로 받기
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showInstall ? 'rotate-180' : ''}`} />
-            </button>
+                <button
+                  onClick={() => setShowInstall((v) => !v)}
+                  className="mt-3 mx-auto flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+                >
+                  텔레그램을 안 쓴다면, 홈 화면에 추가해 앱 알림으로 받기
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showInstall ? 'rotate-180' : ''}`} />
+                </button>
 
-            {showInstall && (
-              <div className="mt-3 rounded-xl bg-muted/50 p-3 text-left text-[13px] text-muted-foreground leading-relaxed">
-                <p className="flex items-center gap-1.5 font-semibold text-foreground mb-1">
-                  <Share className="w-4 h-4" /> 홈 화면에 추가 (iPhone)
-                </p>
-                <p>사파리 하단 <b>공유</b> 버튼 → <b>홈 화면에 추가</b> → 추가.<br />
-                홈 화면 아이콘으로 열면 앱처럼 알림을 받을 수 있어요.</p>
-              </div>
+                {showInstall && (
+                  <div className="mt-3 rounded-xl bg-muted/50 p-3 text-left text-[13px] text-muted-foreground leading-relaxed">
+                    <p className="flex items-center gap-1.5 font-semibold text-foreground mb-1">
+                      <Share className="w-4 h-4" /> 홈 화면에 추가 (iPhone)
+                    </p>
+                    <p>사파리 하단 <b>공유</b> 버튼 → <b>홈 화면에 추가</b> → 추가.<br />
+                    홈 화면 아이콘으로 열면 앱처럼 알림을 받을 수 있어요.</p>
+                  </div>
+                )}
+              </>
             )}
 
             <button onClick={onClose} className="mt-4 w-full h-11 rounded-xl text-muted-foreground text-sm">
