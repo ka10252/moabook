@@ -65,10 +65,6 @@ export default async function middleware(request: Request) {
   if (!bookId && !invite) return next(); // 일반 링크는 기본 메타 그대로
 
   const origin = url.origin;
-  const defaultImage = `${origin}/og-image.png`;
-  // 크롤러는 OG 이미지로 SVG를 대개 못 읽는다 → 래스터(jpg/png/webp/gif)만 허용, 아니면 기본 카드.
-  const raster = (u?: string | null) =>
-    u && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u) ? u : defaultImage;
   let meta: Meta | null = null;
 
   if (bookId) {
@@ -88,7 +84,8 @@ export default async function middleware(request: Request) {
       meta = {
         title: `‘${c.name}’ 커뮤니티 초대`,
         desc: `MOA에서 ${c.name} 멤버들과 책을 함께 나눠보세요${c.member_count ? ` · 멤버 ${c.member_count}명` : ''}.`,
-        image: raster(c.cover_url),
+        // 합성 카드(중앙 정렬, 아바타+이름+멤버수) — 커버가 SVG여도 안전.
+        image: `${origin}/api/og?invite=${encodeURIComponent(invite)}`,
         card: 'summary_large_image',
       };
     }
