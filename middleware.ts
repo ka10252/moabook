@@ -76,7 +76,7 @@ export default async function middleware(request: Request) {
         // 표지+제목+태그가 그려진 합성 카드(1200×630)를 og:image 로 쓴다(Phase 2).
         // v: 카드 디자인 바뀔 때마다 올린다 — /api/og 는 immutable 캐시라
         //    이 버전을 안 올리면 예전 카드가 CDN·카톡에 계속 남는다.
-        image: `${origin}/api/og?book=${encodeURIComponent(bookId)}&v=4`,
+        image: `${origin}/api/og?book=${encodeURIComponent(bookId)}&v=6`,
         card: 'summary_large_image',
       };
     }
@@ -87,7 +87,7 @@ export default async function middleware(request: Request) {
         title: `‘${c.name}’ 커뮤니티 초대`,
         desc: `MOA에서 ${c.name} 멤버들과 책을 함께 나눠보세요${c.member_count ? ` · 멤버 ${c.member_count}명` : ''}.`,
         // 합성 카드(중앙 정렬, 아바타+이름+멤버수) — 커버가 SVG여도 안전.
-        image: `${origin}/api/og?invite=${encodeURIComponent(invite)}&v=4`,
+        image: `${origin}/api/og?invite=${encodeURIComponent(invite)}&v=6`,
         card: 'summary_large_image',
       };
     }
