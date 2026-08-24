@@ -1,7 +1,7 @@
 import { conditionMeta, CONDITION_LEVELS } from '@/lib/bookCondition';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, MessageCircle, Heart, Edit2, Trash2, Loader2, Clock, Flag, BookOpen, Share2 } from 'lucide-react';
+import { X, MessageCircle, Heart, Edit2, Trash2, Loader2, Clock, Flag, BookOpen, Share2, ChevronDown } from 'lucide-react';
 import { shareBook } from '@/lib/nativeShare';
 import { Book } from '@/types/book';
 import { BookReviewSection } from '@/components/review/BookReviewSection';
@@ -106,6 +106,8 @@ export const BookDetailWithActions = ({
   const [isMyBorrow, setIsMyBorrow] = useState(false);
   // 업로드한 표지 사진 확대 보기(#3)
   const [zoomOpen, setZoomOpen] = useState(false);
+  // 거래방식이 여러 개면 버튼을 쌓지 않고 드롭다운으로 고른다(화면이 길어지지 않게)
+  const [modeMenuOpen, setModeMenuOpen] = useState(false);
   const [siblingBooks, setSiblingBooks] = useState<SiblingBook[]>([]);
   // 내가 이미 대여/나눔 요청을 보낸 적 있는지 — "첫 요청은 무료" 게이트 판단용.
   // 요청은 거래(transactions)가 아니라 메시지로 남으므로 메시지에서 센다.
@@ -529,18 +531,42 @@ export const BookDetailWithActions = ({
                       {waitlistLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clock className="w-4 h-4" />}
                       {isInWaitlist ? '대기 취소' : `대기 신청${waitlistCount > 0 ? ` (${waitlistCount}명)` : ''}`}
                     </button>
+                  ) : enabledModes.length === 1 ? (
+                    <button
+                      className="btn-hip flex-1 flex items-center justify-center gap-2"
+                      onClick={() => tryRequest(book.owner_id, book.id, enabledModes[0])}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {MODE_CTA[enabledModes[0]]}
+                    </button>
                   ) : (
-                    <div className="flex-1 flex flex-col gap-2">
-                      {enabledModes.map((m, i) => (
-                        <button
-                          key={m}
-                          className={`flex items-center justify-center gap-2 ${i === 0 ? 'btn-hip' : 'py-3 px-4 rounded-full border border-primary/50 text-primary font-semibold hover:bg-primary/5 transition-colors'}`}
-                          onClick={() => tryRequest(book.owner_id, book.id, m)}
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          {MODE_CTA[m]}
-                        </button>
-                      ))}
+                    // 여러 방식 → 버튼을 쌓지 않고 위로 열리는 드롭다운으로 고른다
+                    <div className="flex-1 relative">
+                      <button
+                        className="btn-hip w-full flex items-center justify-center gap-2"
+                        onClick={() => setModeMenuOpen(v => !v)}
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        거래 방식 선택
+                        <ChevronDown className={`w-4 h-4 transition-transform ${modeMenuOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                      {modeMenuOpen && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setModeMenuOpen(false)} />
+                          <div className="absolute bottom-full left-0 right-0 mb-2 z-20 bg-card rounded-2xl border border-border shadow-xl overflow-hidden">
+                            {enabledModes.map((m) => (
+                              <button
+                                key={m}
+                                className="w-full flex items-center gap-2.5 px-4 py-3.5 text-left text-[15px] font-semibold text-foreground hover:bg-muted transition-colors border-b border-border last:border-0"
+                                onClick={() => { setModeMenuOpen(false); tryRequest(book.owner_id, book.id, m); }}
+                              >
+                                <MessageCircle className="w-4 h-4 text-primary" />
+                                {MODE_CTA[m]}
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
 
