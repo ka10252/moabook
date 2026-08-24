@@ -21,7 +21,7 @@ export async function shareBook(book: { id: string; title: string; author: strin
   //   모아북에서 이 책을 빌릴 수 있어요
   // ⚠️ url 을 text 에 직접 넣고 share 의 url 필드는 안 넘긴다 — 넘기면 OS가 제 방식대로
   //    (빈 줄 없이) 붙여버려 포맷이 깨진다. 링크 미리보기는 text 안 URL로도 뜬다.
-  const shareText = `${url}\n\n${book.title} ${book.author}\n모아북에서 이 책을 빌릴 수 있어요`;
+  const shareText = `${url}\n\n<${book.title}> - ${book.author}\n모아북에서 이 책을 빌릴 수 있어요`;
 
   if (isNative) {
     try {
