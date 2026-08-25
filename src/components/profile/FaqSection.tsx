@@ -145,11 +145,23 @@ const FAQS: { q: string; a: ReactNode; webOnly?: boolean }[] = [
 /** 앱에는 없는 기능(텔레그램)을 묻는 문항은 앱에서 숨긴다. */
 const VISIBLE_FAQS = FAQS.filter((f) => !(f.webOnly && isNative));
 
-export const FaqSection = () => {
+interface FaqSectionProps {
+  /**
+   * '처음 안내 다시 보기' 버튼 노출 여부.
+   *
+   * 이 버튼은 window 이벤트(moa:replay-onboarding)를 쏘는데, 그걸 듣는 건 앱 화면(Index)뿐이다.
+   * 공개 /support 페이지에는 리스너가 없어 **눌러도 아무 일도 일어나지 않는다** — 심사자가
+   * 누를 수 있는 자리라 그쪽에서는 끈다.
+   */
+  showReplayOnboarding?: boolean;
+}
+
+export const FaqSection = ({ showReplayOnboarding = true }: FaqSectionProps = {}) => {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <div className="mt-4 space-y-2">
       {/* 온보딩 다시 보기 — 처음 안내를 언제든 다시 볼 수 있게 */}
+      {showReplayOnboarding && (
       <button
         onClick={() => window.dispatchEvent(new Event('moa:replay-onboarding'))}
         className="w-full flex items-center gap-2.5 text-left px-4 py-3.5 rounded-[14px] border border-primary/30 bg-primary/[0.06] text-primary font-bold text-[15px] hover:bg-primary/10 transition-colors"
@@ -157,6 +169,7 @@ export const FaqSection = () => {
         <BookOpen className="w-4 h-4 shrink-0" />
         처음 안내 다시 보기
       </button>
+      )}
       {VISIBLE_FAQS.map((item, i) => {
         const isOpen = open === i;
         return (

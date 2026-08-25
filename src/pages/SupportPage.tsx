@@ -55,7 +55,7 @@ export const SupportPage = () => {
         {/* 프로필 탭과 같은 FAQ를 그대로 쓴다 */}
         <section className="space-y-3">
           <h2 className="font-semibold text-foreground">자주 묻는 질문</h2>
-          <FaqSection />
+          <FaqSection showReplayOnboarding={false} />
         </section>
 
         <section className="space-y-4">
