@@ -12,6 +12,7 @@ import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { initDeepLinks } from "@/lib/deepLink";
 import { initNativePushTaps } from "@/lib/nativePush";
+import { usePresence } from "@/hooks/usePresence";
 import { AuthPage } from "@/pages/AuthPage";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -40,6 +41,9 @@ const RouteFallback = () => (
 const AppRoutes = () => {
   // 팝업이 떠 있는 동안 뒤 화면이 밀리지 않게 문서를 묶는다
   useOverlayScrollLock();
+
+  // 포그라운드/백그라운드 상태를 서버에 알려 푸시 중복을 막는다(알림 매트릭스)
+  usePresence();
 
   const location = useLocation();
   const navigate = useNavigate();

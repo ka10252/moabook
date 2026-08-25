@@ -46,6 +46,23 @@ serve(async (req) => {
   if (!user_id || !title) return json({ error: "user_id and title are required" }, 400);
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
+
+  // 수신자가 지금 앱을 보고 있으면(포그라운드) 푸시를 보내지 않는다.
+  // 다른 화면이면 인앱 토스트가, 그 대화를 보고 있으면 아무것도 안 띄운다(클라이언트가 처리).
+  // last_active_at 이 최근이면 포그라운드로 본다. 나가면 클라이언트가 NULL 로 비운다.
+  const FOREGROUND_WINDOW_MS = 40_000;
+  const { data: prof } = await supabase
+    .from("profiles")
+    .select("last_active_at")
+    .eq("id", user_id)
+    .maybeSingle();
+  if (prof?.last_active_at) {
+    const ageMs = Date.now() - new Date(prof.last_active_at).getTime();
+    if (ageMs >= 0 && ageMs < FOREGROUND_WINDOW_MS) {
+      return json({ sent: 0, skipped: "recipient_active" });
+    }
+  }
+
   const { data: subs } = await supabase
     .from("push_subscriptions")
     // ⚠️ 칼럼을 하나하나 적지 않는다. `channel` 은 마이그레이션으로 생기는데,

@@ -133,6 +133,9 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showDeleteFallback, setShowDeleteFallback] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  // 진행 중(pending/active) 거래가 있으면 탈퇴를 막고 그 목록을 보여준다.
+  const [blockingTxns, setBlockingTxns] = useState<Array<{ id: string; status: string; type: string; book: { title: string | null } | null }> | null>(null);
+  const [checkingTxns, setCheckingTxns] = useState(false);
 
   // 의견 보내기
   const [feedbackText, setFeedbackText] = useState('');
@@ -464,6 +467,24 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
     }
   };
 
+  // 탈퇴 시작 전 관문 — 진행 중인 거래가 있으면 막고 목록을 띄운다.
+  const startDeleteFlow = async () => {
+    if (!user) return;
+    setCheckingTxns(true);
+    const { data } = await supabase
+      .from('transactions')
+      .select('id, status, type, book:books(title)')
+      .in('status', ['pending', 'active'])
+      .or(`owner_id.eq.${user.id},borrower_id.eq.${user.id}`)
+      .order('created_at', { ascending: false });
+    setCheckingTxns(false);
+    if (data && data.length > 0) {
+      setBlockingTxns(data as typeof blockingTxns);
+      return;
+    }
+    setShowDeleteDialog(true);
+  };
+
   const handleDeleteAccount = async () => {
     setIsDeletingAccount(true);
     const { error, unavailable } = await deleteAccount();
@@ -691,10 +712,11 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
             </div>
 
             <button
-              onClick={() => setShowDeleteDialog(true)}
-              className="w-full min-h-11 text-center text-[13px] text-faint hover:text-destructive transition-colors mt-6 py-2"
+              onClick={startDeleteFlow}
+              disabled={checkingTxns}
+              className="w-full min-h-11 text-center text-[13px] text-faint hover:text-destructive transition-colors mt-6 py-2 disabled:opacity-50"
             >
-              회원 탈퇴
+              {checkingTxns ? '확인 중…' : '회원 탈퇴'}
             </button>
           </motion.div>
         )}
@@ -1220,6 +1242,33 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
             >
               {isDeletingAccount ? <Loader2 className="w-4 h-4 animate-spin" /> : '탈퇴하기'}
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 진행 중인 거래가 있어 탈퇴 불가 — 현황을 보여주고 막는다 */}
+      <AlertDialog open={!!blockingTxns} onOpenChange={(open) => { if (!open) setBlockingTxns(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>진행 중인 거래가 있어요</AlertDialogTitle>
+            <AlertDialogDescription>
+              진행 중인 거래가 있어 탈퇴가 불가합니다. 거래를 마치고 탈퇴를 진행해주세요.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="max-h-60 overflow-y-auto space-y-2 py-1">
+            {(blockingTxns ?? []).map((t) => (
+              <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2 text-sm">
+                <span className="truncate font-medium text-foreground">
+                  {t.book?.title ? `《${t.book.title}》` : '(제목 없음)'}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {t.type === 'rent' ? '대여' : '거래'} · {t.status === 'pending' ? '요청 대기 중' : '진행 중'}
+                </span>
+              </div>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setBlockingTxns(null)}>확인</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

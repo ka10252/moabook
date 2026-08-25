@@ -84,14 +84,14 @@ function setupFor(userId: string | null) {
         // 일반 채팅은 알림함에 쌓지 않는다(위 쿼리와 같은 규칙). 다만 **토스트는 띄운다** —
         // 다른 대화에 온 메시지를 보고 있는 화면에서 알려주는 건 필요하다.
         if (n.type !== 'new_message') setNotifications([n, ...notifications]);
-        // 지금 그 대화를 보고 있으면 인앱 토스트는 생략한다(이미 화면에서 보는 내용).
+        // 알림 매트릭스 (클라이언트 몫):
+        //  · 백그라운드(document.hidden) → 아무것도 안 함. '앱 안 볼 때'는 서버 푸시가 담당한다
+        //    (native=APNs, web PWA=서비스워커 푸시). 여기서 또 띄우면 푸시와 중복된다.
+        //  · 포그라운드 + 그 대화를 보고 있음 → 아무것도 안 함(이미 화면에서 보는 내용)
+        //  · 포그라운드 + 다른 화면 → 인앱 토스트
         const convId = typeof n.data?.conversation_id === 'string' ? n.data.conversation_id : null;
         const viewingThisConversation = !!convId && convId === activeConversationId;
-        if (document.hidden) {
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new window.Notification(n.title, { body: n.body ?? undefined, icon: '/moa-logo.png' });
-          }
-        } else if (!viewingThisConversation && !toastedNotificationIds.has(n.id)) {
+        if (!document.hidden && !viewingThisConversation && !toastedNotificationIds.has(n.id)) {
           toastedNotificationIds.add(n.id);
           toast(n.title, { description: n.body ?? undefined, duration: 3000 });
         }

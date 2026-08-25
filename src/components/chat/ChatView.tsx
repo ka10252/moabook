@@ -103,6 +103,8 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
   // 상세를 그리려면 책을 한 번 더 통째로 읽어야 한다.
   const [detailBook, setDetailBook] = useState<Book | null>(null);
   const otherUserId = conversation.other_user?.id ?? null;
+  // 상대가 탈퇴하면 participant 가 NULL → id 없음. 기록은 보되 더 대화할 수는 없다.
+  const partnerGone = !otherUserId;
   const { hasReviewed: mannerReviewed, reload: reloadManner } = useMannerReview(otherUserId);
 
   // 이 대화에 등장한 책들 중 내가 리뷰한 것 확인
@@ -884,7 +886,15 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
         </div>
       </div>
 
-      {/* Input */}
+      {/* Input — 상대가 탈퇴했으면 입력 대신 안내만 보여준다(기록은 위에 그대로 남음) */}
+      {partnerGone ? (
+        <div
+          className="p-4 border-t border-border bg-card shrink-0 text-center text-sm text-muted-foreground"
+          style={{ paddingBottom: 'calc(1rem + var(--safe-bottom))' }}
+        >
+          상대방이 탈퇴하여 더 이상 대화할 수 없어요.
+        </div>
+      ) : (
       <form onSubmit={handleSend} className="p-4 border-t border-border bg-card shrink-0">
         <div className="flex gap-2 items-center">
           {/* More actions button */}
@@ -935,6 +945,7 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
           </Button>
         </div>
       </form>
+      )}
 
       {/* 사진 첨부 방식 선택 시트 */}
       {showAttachSheet && (
