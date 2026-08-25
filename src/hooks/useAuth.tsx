@@ -25,6 +25,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   /** 구글 로그인/가입 — 메일 인증 불필요 */
   signInWithGoogle: () => Promise<{ error: Error | null }>;
+  signInWithApple: () => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error: Error | null; unavailable?: boolean }>;
 }
@@ -176,6 +177,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error as Error | null };
   };
 
+  /**
+   * Apple 로그인.
+   *
+   * 왜 필요한가: App Store 심사 지침 **4.8**. 제3자 로그인(구글)을 제공하는 앱은
+   * "이메일 주소를 비공개로 유지할 수 있는" 다른 로그인 수단을 함께 제공해야 한다.
+   * 이메일/비밀번호 가입은 실제 주소가 그대로 넘어가므로 그 요건을 못 채운다 →
+   * Apple 로그인이 사실상 유일한 합법 경로다.
+   *
+   * 흐름은 구글과 **완전히 같다**(웹=리다이렉트 / 네이티브=인앱 브라우저 → moabook://auth).
+   * Capacitor 8 을 지원하는 네이티브 Apple 로그인 플러그인이 아직 없어 OAuth 웹 흐름을 쓴다.
+   * 나중에 네이티브 시트(Face ID)로 올리려면 @capacitor-community/apple-sign-in 의
+   * Capacitor 8 대응을 기다렸다가 signInWithIdToken 으로 바꾸면 된다.
+   *
+   * ⚠️ Apple 은 **최초 인증 때 한 번만** 이름을 준다(재로그인 시에는 안 준다).
+   *    그리고 '이메일 가리기'를 고르면 privaterelay.appleid.com 주소가 온다 — 정상이다.
+   *    닉네임은 어차피 구글과 마찬가지로 못 받으므로 복귀 후 프로필 설정으로 보낸다.
+   * ⚠️ prompt: select_account 같은 구글 전용 파라미터를 넘기지 않는다(Apple 은 무시하거나 에러).
+   */
+  const signInWithApple = async () => {
+    if (isNative) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'apple',
+        options: { redirectTo: 'moabook://auth', skipBrowserRedirect: true },
+      });
+      if (error) return { error: error as Error };
+      if (data?.url) {
+        const { Browser } = await import('@capacitor/browser');
+        await Browser.open({ url: data.url });
+      }
+      return { error: null };
+    }
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'apple',
+      options: { redirectTo: authRedirectTo('/auth') },
+    });
+    return { error: error as Error | null };
+  };
+
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
       email,
@@ -245,6 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updatePassword,
         signIn,
         signInWithGoogle,
+        signInWithApple,
         signOut,
         deleteAccount,
       }}
