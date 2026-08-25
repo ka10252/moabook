@@ -70,6 +70,25 @@ export async function initKeyboardInsets(): Promise<void> {
 }
 
 /**
+ * 앱 아이콘 배지 정리.
+ *
+ * 홈화면 아이콘의 숫자 배지는 서버(send-push)가 APNs 로 보낸 값이라, 앱에서 알림을 읽어도
+ * 저절로 줄지 않는다. 사용자가 앱을 열었다는 건 인앱에서 카운트를 확인한다는 뜻이므로,
+ * **앱을 켜거나 포그라운드로 돌아올 때 배지를 0으로 지운다**(대부분의 메신저 앱과 같은 동작).
+ * 백그라운드에서 새 알림이 오면 다시 정확한 수(new_message 읽음처리 반영)로 표시된다.
+ */
+export async function initBadgeClear(): Promise<void> {
+  if (!isNative) return;
+  const [{ Badge }, { App }] = await Promise.all([
+    import('@capawesome/capacitor-badge'),
+    import('@capacitor/app'),
+  ]);
+  const clear = () => { void Badge.clear().catch(() => {}); };
+  clear(); // 앱 시작 시
+  App.addListener('appStateChange', ({ isActive }) => { if (isActive) clear(); });
+}
+
+/**
  * 안드로이드 하드웨어 뒤로가기.
  *
  * 우리 오버레이는 `useBackClose`가 history를 쌓아 popstate로 닫는다.

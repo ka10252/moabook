@@ -382,6 +382,19 @@ export const useMessages = (conversationId: string | null) => {
         // realtime UPDATE에만 의존하면 안 줄어드는 경우가 있어 클라이언트 이벤트로 확실히 반영한다.
         if (data && data.length > 0) window.dispatchEvent(new Event('moa:messages-read'));
       });
+
+    // 이 대화의 'new_message' 알림도 읽음 처리한다.
+    // 앱 아이콘 배지는 notifications.is_read=false 개수(send-push)로 계산되는데, new_message
+    // 알림은 알림함에 안 보여 읽음 처리될 길이 없어 계속 쌓였다 → 배지가 안 줄던 원인.
+    // 대화를 열어 메시지를 읽는 순간 여기서 함께 정리해 배지 개수를 실제와 맞춘다.
+    supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('user_id', user.id)
+      .eq('type', 'new_message')
+      .eq('is_read', false)
+      .eq('data->>conversation_id', conversationId)
+      .then(() => {});
   }, [conversationId, user?.id, messages]);
 
   // Real-time subscription (INSERT + UPDATE for read receipts)
