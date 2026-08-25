@@ -1,7 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://venrajnufandslcbehkz.supabase.co';
-const SERVICE_ROLE_KEY = '***REMOVED_LEAKED_KEY***';
+// ⚠️ 절대 키를 파일에 하드코딩하지 않는다(레포에 그대로 남아 유출된다). 환경변수로 넘긴다:
+//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/seed_demo.mjs
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://venrajnufandslcbehkz.supabase.co';
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SERVICE_ROLE_KEY) {
+  console.error('SUPABASE_SERVICE_ROLE_KEY 환경변수가 필요합니다 (service_role 키).');
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false }
