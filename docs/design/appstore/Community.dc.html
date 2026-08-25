@@ -11,110 +11,74 @@
   <style>
     body { margin: 0; }
     a { color: #F26A4B; } a:hover { color: #D4553A; }
-    .c-card { display: flex; align-items: center; gap: 12px; background: #FBF8F1; border: 1px solid #E2DACA; border-radius: 14px; padding: 12px; }
-    .c-badge { width: 42px; height: 42px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center; font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 22px; color: #F4EDE0; }
-    .c-sec { font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-style: italic; font-size: 17px; padding-left: 2px; }
+    .scr { width: 402px; height: 874px; position: relative; overflow: hidden;
+           font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif; color: #1A1813; }
+    .base { position: absolute; left: 0; top: 0; width: 402px; height: 874px; display: block; }
+    /* 실측: 검색창 y 204.3~251, 첫 행 구분선 y=364, 하단탭 상단 y=788 */
+    .list { position: absolute; left: 0; top: 258px; width: 402px; height: 530px; background: #F4F1EA;
+            overflow: hidden; box-sizing: border-box; padding: 0 21.7px; }
+    .sec  { font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-style: italic;
+            font-size: 20px; padding: 10px 0 4px; }
+    .row  { display: flex; align-items: center; gap: 13px; padding: 12px 0;
+            border-bottom: 1px solid #E7E0D0; }
+    .ic   { width: 42px; height: 42px; border-radius: 12px; flex: none; display: flex;
+            align-items: center; justify-content: center; color: #F4EDE0;
+            font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 22px; }
+    .nm   { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .mb   { font-size: 15.5px; color: #A39D90; margin-top: 3px; }
+    .pill { height: 40px; padding: 0 20px; border-radius: 999px; background: #F26A4B; color: #FFFFFF;
+            font-size: 17px; font-weight: 700; display: flex; align-items: center; flex: none; }
   </style>
 </helmet>
 
-<div style="width: 430px; height: 932px; background: #F4F1EA; color: #1A1813; overflow: hidden; position: relative; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif;">
+<div class="scr">
+  <img class="base" src="cap-community.jpg">
 
-  <div style="height: 59px; flex: none;"></div>
+  <div class="list">
+    <div class="sec">커뮤니티</div>
 
-  <div style="flex: none; padding: 20px 20px 8px;">
-    <div style="font-size: 10px; font-weight: 700; letter-spacing: 0.3em; color: #A39D90; text-transform: uppercase;">Communities</div>
-    <div style="font-family: 'Instrument Serif','Noto Serif KR',Georgia,serif; font-size: 30px; line-height: 1; letter-spacing: -0.02em; margin-top: 5px;">커뮤니티</div>
+    <div class="row">
+      <div class="ic" style="background: #4E627B;">클</div>
+      <div style="flex: 1; min-width: 0;">
+        <div class="nm">클레멘티 이웃</div>
+        <div class="mb">멤버 18명</div>
+      </div>
+      <div class="pill">입장</div>
+    </div>
+
+    <div class="row">
+      <div class="ic" style="background: #63795B;">주</div>
+      <div style="flex: 1; min-width: 0;">
+        <div class="nm">주말 독서 모임</div>
+        <div class="mb">멤버 12명</div>
+      </div>
+      <div class="pill">입장</div>
+    </div>
+
+    <div class="row">
+      <div class="ic" style="background: #B98C55;">에</div>
+      <div style="flex: 1; min-width: 0;">
+        <div class="nm">에세이 읽는 사람들</div>
+        <div class="mb">멤버 9명</div>
+      </div>
+      <div class="pill" style="background: transparent; color: #57524A; border: 1.5px solid #D3CCBC;">참여</div>
+    </div>
+
+    <div class="row" style="border-bottom: none;">
+      <div class="ic" style="background: #9E524A;">한</div>
+      <div style="flex: 1; min-width: 0;">
+        <div class="nm">한국 소설 클럽</div>
+        <div class="mb">멤버 31명</div>
+      </div>
+      <div class="pill" style="background: transparent; color: #57524A; border: 1.5px solid #D3CCBC;">참여</div>
+    </div>
   </div>
 
-  <div style="flex: none; padding: 0 20px 14px;">
-    <div style="height: 44px; background: #FBF8F1; border: 1px solid #E2DACA; border-radius: 12px; display: flex; align-items: center; gap: 9px; padding: 0 13px;">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-      <span style="font-size: 12px; color: #A39D90;">커뮤니티 검색</span>
-    </div>
-  </div>
-
-  <div style="flex: 1 1 auto; padding: 0 20px; overflow: hidden;">
-
-    <div class="c-sec">내 커뮤니티</div>
-    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 9px;">
-      <div class="c-card">
-        <div class="c-badge" style="background: #4E627B;">N</div>
-        <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 15px; font-weight: 700;">NUS 한국책 모임</div>
-          <div style="font-size: 13px; color: #A39D90; margin-top: 2px;">멤버 34명 · 책 128권</div>
-        </div>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-      </div>
-      <div class="c-card">
-        <div class="c-badge" style="background: #63795B;">클</div>
-        <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 15px; font-weight: 700;">클레멘타인 이웃들</div>
-          <div style="font-size: 13px; color: #A39D90; margin-top: 2px;">멤버 12명 · 책 41권</div>
-        </div>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-      </div>
-    </div>
-
-    <div class="c-sec" style="margin-top: 22px;">둘러보기</div>
-    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 9px;">
-      <div class="c-card">
-        <div class="c-badge" style="background: #B98C55;">주</div>
-        <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 15px; font-weight: 700;">주말 독서 모임</div>
-          <div style="font-size: 13px; color: #A39D90; margin-top: 2px;">멤버 21명 · 책 63권</div>
-        </div>
-        <div style="height: 32px; padding: 0 15px; border-radius: 999px; background: #F26A4B; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; flex: none;">참여</div>
-      </div>
-      <div class="c-card">
-        <div class="c-badge" style="background: #7B6A83;">에</div>
-        <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 15px; font-weight: 700;">에세이만 읽는 사람들</div>
-          <div style="font-size: 13px; color: #A39D90; margin-top: 2px;">멤버 9명 · 책 27권</div>
-        </div>
-        <div style="height: 32px; padding: 0 15px; border-radius: 999px; background: #F26A4B; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; flex: none;">참여</div>
-      </div>
-      <div class="c-card">
-        <div class="c-badge" style="background: #4F767A;">유</div>
-        <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 15px; font-weight: 700;">유학생 책장</div>
-          <div style="font-size: 13px; color: #A39D90; margin-top: 2px;">멤버 47명 · 책 152권</div>
-        </div>
-        <div style="height: 32px; padding: 0 15px; border-radius: 999px; background: #F26A4B; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; flex: none;">참여</div>
-      </div>
-    </div>
-
-    <div style="display: flex; gap: 8px; margin-top: 20px;">
-      <div style="flex: 1; height: 46px; border-radius: 999px; border: 1.5px solid #1A1813; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1813" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
-        만들기
-      </div>
-      <div style="flex: 1; height: 46px; border-radius: 999px; border: 1.5px solid #D3CCBC; color: #57524A; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;">초대 코드로 참여</div>
-    </div>
-
-  </div>
-
-  <!-- 하단 5탭 — 커뮤니티 활성 -->
-  <div style="flex: none; height: 82px; background: rgba(250,247,240,.94); border-top: 1px solid #E2DACA; display: flex; align-items: center; justify-content: space-around; padding: 0 8px 30px; box-sizing: border-box;">
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
-      <span style="font-size: 11px; font-weight: 500;">책장</span>
-    </div>
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-      <span style="font-size: 11px; font-weight: 500;">위시리스트</span>
-    </div>
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>
-      <span style="font-size: 11px; font-weight: 500;">등록</span>
-    </div>
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #F26A4B;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-      <span style="font-size: 11px; font-weight: 700;">커뮤니티</span>
-    </div>
-    <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; color: #57524A;">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-      <span style="font-size: 11px; font-weight: 500;">프로필</span>
-    </div>
+  <!-- 커뮤니티 만들기 FAB (원본 캡처 위치 그대로 다시 그림) -->
+  <div style="position: absolute; left: 322px; top: 698px; width: 62px; height: 62px; border-radius: 999px;
+              background: #F26A4B; display: flex; align-items: center; justify-content: center;
+              box-shadow: 0 10px 20px -8px rgba(242,106,75,.6);">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
   </div>
 
 </div>

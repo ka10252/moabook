@@ -52,9 +52,12 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     Keyboard: {
-      // 키보드가 올라올 때 웹뷰를 밀지 않고 덮게 둔다. 밀면 하단 탭바가 같이 올라와
-      // 게시판·채팅 입력 중에 탭바가 화면 중간에 뜬다.
-      resize: 'none',
+      // 'native' = 키보드가 올라오면 웹뷰 자체를 키보드 위로 줄인다. 그래야 하단 입력바든
+      // 모달 안 입력칸이든 키보드에 안 가리고, WKWebView가 포커스된 칸을 자동 스크롤한다.
+      // 예전엔 'none'(안 밀기)이었는데, 그러면 입력칸이 키보드에 가렸다.
+      // 유일한 부작용인 '하단 탭바가 키보드 위로 뜸'은 initKeyboardInsets()가
+      // body.keyboard-open 으로 탭바를 숨겨 해결한다(src/lib/native.ts, index.css).
+      resize: 'native',
     },
   },
 };

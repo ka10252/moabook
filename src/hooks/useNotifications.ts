@@ -22,6 +22,12 @@ export interface Notification {
 // 같은 알림 토스트가 여러 번 뜨지 않도록 기록
 const toastedNotificationIds = new Set<string>();
 
+// 지금 열어 보고 있는 1:1 대화. 그 대화에 온 메시지는 이미 화면에서 보고 있으니
+// 인앱 토스트로 중복해서 알리지 않는다(다른 화면/다른 대화면 정상적으로 토스트).
+// ChatView가 마운트/대화전환 시 채우고, 나갈 때 null 로 비운다.
+let activeConversationId: string | null = null;
+export const setActiveConversation = (id: string | null) => { activeConversationId = id; };
+
 // ---- 공유 스토어 ----
 let notifications: Notification[] = [];
 let loading = true;
@@ -78,11 +84,14 @@ function setupFor(userId: string | null) {
         // 일반 채팅은 알림함에 쌓지 않는다(위 쿼리와 같은 규칙). 다만 **토스트는 띄운다** —
         // 다른 대화에 온 메시지를 보고 있는 화면에서 알려주는 건 필요하다.
         if (n.type !== 'new_message') setNotifications([n, ...notifications]);
+        // 지금 그 대화를 보고 있으면 인앱 토스트는 생략한다(이미 화면에서 보는 내용).
+        const convId = typeof n.data?.conversation_id === 'string' ? n.data.conversation_id : null;
+        const viewingThisConversation = !!convId && convId === activeConversationId;
         if (document.hidden) {
           if ('Notification' in window && Notification.permission === 'granted') {
             new window.Notification(n.title, { body: n.body ?? undefined, icon: '/moa-logo.png' });
           }
-        } else if (!toastedNotificationIds.has(n.id)) {
+        } else if (!viewingThisConversation && !toastedNotificationIds.has(n.id)) {
           toastedNotificationIds.add(n.id);
           toast(n.title, { description: n.body ?? undefined, duration: 3000 });
         }

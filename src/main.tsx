@@ -2,13 +2,14 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
-import { initNativeShell, initAndroidBackButton, isNative } from "./lib/native";
+import { initNativeShell, initAndroidBackButton, initKeyboardInsets, isNative } from "./lib/native";
 
-// 네이티브 셸에서만 도는 준비 작업(상태바·스플래시·하드웨어 뒤로가기).
+// 네이티브 셸에서만 도는 준비 작업(상태바·스플래시·하드웨어 뒤로가기·키보드 인셋).
 // 웹에서는 isNative가 false라 아무 일도 하지 않는다.
 if (isNative) {
   void initNativeShell();
   void initAndroidBackButton();
+  void initKeyboardInsets();
 }
 
 // 서비스워커는 웹에서만 등록한다. 네이티브 셸(capacitor://)은 WKWebView가 커스텀 스킴에서

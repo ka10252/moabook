@@ -91,7 +91,7 @@ export const ChatModal = ({
         );
         // 아무 일도 안 일어난 것처럼 보이지 않게 이유를 알린다
         if (skipped === 'already_requested') {
-          toast.info('이미 보낸 요청이 있어요. 답장을 기다려주세요.');
+          toast.info('이미 보낸 요청이 있어요. 하루 뒤에도 답이 없으면 다시 보낼 수 있어요.');
         } else if (skipped === 'send_failed') {
           toast.error('요청을 보내지 못했어요. 다시 시도해주세요.');
         }

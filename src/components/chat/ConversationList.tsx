@@ -101,7 +101,7 @@ export const ConversationList = ({ conversations, loading, selectedId, onSelect 
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-semibold text-foreground text-sm truncate">
-                  {conv.other_user?.nickname || 'Unknown'}
+                  {conv.other_user?.nickname || '알 수 없음'}
                 </h3>
                 {conv.book && (
                   <p className="text-[13px] text-primary/80 truncate mt-0.5 font-medium">

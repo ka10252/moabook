@@ -45,6 +45,31 @@ export async function initNativeShell(): Promise<void> {
 }
 
 /**
+ * 키보드가 올라올 때 입력칸이 가려지지 않게 한다.
+ *
+ * capacitor.config 의 Keyboard.resize='native' 가 웹뷰 자체를 키보드 위로 줄여줘서,
+ * 화면 하단에 붙은 입력바(채팅·댓글)든 모달 가운데 입력칸이든 전부 키보드 위로 올라오고
+ * WKWebView가 포커스된 입력칸을 자동으로 보이게 스크롤한다.
+ *
+ * 문제는 딱 하나 — 화면 하단에 fixed 로 붙은 하단 탭바(BottomNav)다. 웹뷰가 줄면
+ * 탭바가 키보드 바로 위(=화면 중간)에 떠버린다. 그래서 키보드가 떠 있는 동안엔
+ * body 에 .keyboard-open 을 달아 탭바를 숨긴다(입력 끝나면 원위치).
+ */
+export async function initKeyboardInsets(): Promise<void> {
+  if (!isNative) return;
+  const { Keyboard } = await import('@capacitor/keyboard');
+  const root = document.documentElement;
+  Keyboard.addListener('keyboardWillShow', (info) => {
+    root.style.setProperty('--keyboard-height', `${info.keyboardHeight}px`);
+    document.body.classList.add('keyboard-open');
+  });
+  Keyboard.addListener('keyboardWillHide', () => {
+    root.style.setProperty('--keyboard-height', '0px');
+    document.body.classList.remove('keyboard-open');
+  });
+}
+
+/**
  * 안드로이드 하드웨어 뒤로가기.
  *
  * 우리 오버레이는 `useBackClose`가 history를 쌓아 popstate로 닫는다.

@@ -76,7 +76,7 @@ export const useChat = () => {
 
       // Query 2: batch fetch all other user profiles
       const [profilesResult, messagesResult, unreadResult] = await Promise.all([
-        supabase.from('profiles').select('id, nickname, avatar_url').in('id', otherUserIds),
+        supabase.from('profiles').select('id, nickname, avatar_url').in('id', otherUserIds.filter(Boolean)),
         // Query 3: recent messages for last-message preview (desc order, pick first per conv client-side)
         supabase
           .from('messages')
@@ -113,7 +113,8 @@ export const useChat = () => {
         const otherUserId = conv.participant_1 === user.id ? conv.participant_2 : conv.participant_1;
         return {
           ...conv,
-          other_user: profileMap.get(otherUserId) || { id: otherUserId, nickname: 'Unknown' },
+          // 상대가 탈퇴하면 participant 가 NULL → 프로필 없음 → '알 수 없음'으로 표시(대화는 유지)
+          other_user: profileMap.get(otherUserId) || { id: otherUserId, nickname: '알 수 없음' },
           last_message: lastMessageByConv.get(conv.id),
           unread_count: unreadByConv.get(conv.id) || 0,
         };
@@ -255,16 +256,24 @@ export const useChat = () => {
       // 이미 이 책에 대한 '미해결 요청'이 있으면 새 요청 카드를 또 보내지 않는다(CTA 재진입 시 카드 누적 방지).
       const { data: existing } = await supabase
         .from('messages')
-        .select('content')
+        .select('content, created_at')
         .eq('conversation_id', result.conversation.id)
         .ilike('content', `%[BOOK_ID:${bookId}]%`)
         .order('created_at', { ascending: false })
         .limit(20);
       const rows = existing ?? [];
-      const hasOpenRequest = rows.some((m) => /^\[(대여|구매|나눔) 요청\]/.test(m.content));
+      // rows 는 최신순 — 필터해도 순서 유지되므로 [0] 이 '가장 최근 요청'.
+      const requestRows = rows.filter((m) => /^\[(대여|구매|나눔) 요청\]/.test(m.content));
       const hasResolution = rows.some((m) => /^\[(대여 수락|판매 완료|나눔 완료)\]/.test(m.content));
-      if (hasOpenRequest && !hasResolution) {
-        // 진행 중인 요청이 이미 있으면 카드를 또 만들지 않는다.
+      // 하루가 지나도 응답(수락)이 없으면 다시 보낼 수 있게 한다 —
+      // 예전엔 미해결 요청이 있으면 무기한 재요청이 막혀, 상대가 답이 없어도 손을 못 썼다.
+      const REQUEST_TTL = 24 * 60 * 60 * 1000; // 24h
+      const latestRequestAt = requestRows[0]?.created_at
+        ? new Date(requestRows[0].created_at).getTime()
+        : 0;
+      const requestStale = latestRequestAt > 0 && Date.now() - latestRequestAt > REQUEST_TTL;
+      if (requestRows.length > 0 && !hasResolution && !requestStale) {
+        // 아직 하루가 안 지난 미해결 요청이 있으면 카드를 또 만들지 않는다.
         // ⚠️ 예전엔 여기서 **조용히 돌아갔다.** 그래서 '대여 신청'을 눌러도 채팅에
         //    아무 일이 없어 보였고, 안내도 없어서 고장으로 읽혔다.
         //    부르는 쪽이 사용자에게 알릴 수 있게 이유를 돌려준다.

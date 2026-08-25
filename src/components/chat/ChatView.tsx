@@ -4,6 +4,7 @@ import { ArrowLeft, Send, Loader2, Plus, Book as BookPickIcon, X, ChevronRight, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMessages, Conversation } from '@/hooks/useChat';
+import { setActiveConversation } from '@/hooks/useNotifications';
 import { canUseNativeCamera, pickPhoto } from '@/lib/nativePhoto';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useAuth } from '@/hooks/useAuth';
@@ -368,6 +369,13 @@ export const ChatView = ({ conversation, onBack }: ChatViewProps) => {
   // 대화방이 바뀌면 다시 '바닥에 붙은' 상태로 시작한다
   useEffect(() => {
     pinnedToBottomRef.current = true;
+  }, [conversation.id]);
+
+  // 이 대화를 보고 있는 동안엔 그 대화의 새 메시지 인앱 토스트를 끈다(중복 알림 방지).
+  // 나가거나 다른 대화로 바꾸면 자동으로 해제/갱신된다.
+  useEffect(() => {
+    setActiveConversation(conversation.id);
+    return () => setActiveConversation(null);
   }, [conversation.id]);
 
   useEffect(() => {

@@ -11,96 +11,13 @@
   <style>
     body { margin: 0; }
     a { color: #F26A4B; } a:hover { color: #D4553A; }
-    .m-them { background: #EFE9DB; color: #1A1813; border-radius: 16px 16px 16px 6px; padding: 10px 15px; font-size: 15px; line-height: 1.45; max-width: 262px; }
-    .m-me { background: #F26A4B; color: #FFFFFF; border-radius: 16px 16px 6px 16px; padding: 10px 15px; font-size: 15px; line-height: 1.45; max-width: 262px; }
-    .m-row { display: flex; align-items: flex-end; gap: 6px; }
-    .m-time { font-size: 11px; color: #A39D90; padding-bottom: 2px; }
-    .m-cal { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #57524A; }
+    .scr { width: 402px; height: 874px; position: relative; overflow: hidden;
+           font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif; color: #1A1813; }
+    .base { position: absolute; left: 0; top: 0; width: 402px; height: 874px; display: block; }
   </style>
 </helmet>
 
-<div style="width: 430px; height: 932px; background: #F4F1EA; color: #1A1813; overflow: hidden; position: relative; display: flex; flex-direction: column; font-family: 'Plus Jakarta Sans','Noto Sans KR',system-ui,sans-serif;">
-
-  <div style="height: 59px; flex: none; background: #FBF8F1;"></div>
-
-  <!-- 헤더 -->
-  <div style="flex: none; display: flex; align-items: center; gap: 11px; padding: 0 16px 12px; background: #FBF8F1; border-bottom: 1px solid #E2DACA;">
-    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#1A1813" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex: none;"><path d="m15 18-6-6 6-6"></path></svg>
-    <div style="width: 38px; height: 38px; border-radius: 999px; background: #9E524A; color: #F4EDE0; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none;">지</div>
-    <div style="flex: 1; min-width: 0;">
-      <div style="font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2;">지현</div>
-      <div style="font-size: 13px; color: #57524A; margin-top: 2px;">파친코 1 · 이민진</div>
-    </div>
-    <div style="font-size: 13px; font-weight: 600; color: #F26A4B; background: rgba(242,106,75,.1); padding: 3px 10px; border-radius: 999px; flex: none;">대여중</div>
-  </div>
-
-  <!-- 메시지 -->
-  <div style="flex: 1 1 auto; padding: 16px; overflow: hidden; display: flex; flex-direction: column; gap: 12px;">
-
-    <div style="align-self: center; font-size: 12px; color: #57524A; background: #EFE9DB; padding: 4px 13px; border-radius: 999px;">2026년 8월 24일</div>
-
-    <div class="m-row" style="justify-content: flex-end;">
-      <div class="m-time">오후 2:14</div>
-      <div class="m-me">안녕하세요! 파친코 1권 아직 빌릴 수 있을까요?</div>
-    </div>
-
-    <!-- 거래 카드 -->
-    <div style="background: #FBF8F1; border: 1px solid #E2DACA; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 14px -10px rgba(60,45,25,.4);">
-      <div style="display: flex; align-items: center; gap: 8px; padding: 9px 13px; background: rgba(242,106,75,.1);">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F26A4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>
-        <span style="font-size: 14px; font-weight: 700; color: #F26A4B;">대여 요청</span>
-      </div>
-      <div style="padding: 13px;">
-        <div style="display: flex; gap: 12px; align-items: flex-start;">
-          <div style="width: 48px; height: 64px; border-radius: 4px; flex: none; background: #4E627B; box-shadow: inset -4px 0 8px rgba(0,0,0,.22), inset 3px 0 4px rgba(255,255,255,.16);"></div>
-          <div style="flex: 1; min-width: 0;">
-            <div style="font-size: 14px; font-weight: 700; line-height: 1.3;">파친코 1</div>
-            <div style="font-size: 12px; color: #57524A; margin-top: 3px;">이민진</div>
-          </div>
-        </div>
-        <div style="border-top: 1px solid #EBE4D5; margin-top: 12px; padding-top: 11px; display: flex; flex-direction: column; gap: 7px;">
-          <div class="m-cal">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>
-            대여일: 2026년 8월 26일
-          </div>
-          <div class="m-cal">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A39D90" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg>
-            반납 예정일: 2026년 9월 9일
-          </div>
-        </div>
-        <div style="margin-top: 13px; height: 42px; border-radius: 12px; background: #F26A4B; color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center;">대여 수락</div>
-      </div>
-    </div>
-
-    <div class="m-row">
-      <div class="m-them">네 좋아요! 화요일 저녁에 클레멘타인 MRT 어떠세요?</div>
-      <div class="m-time">오후 2:31</div>
-    </div>
-
-    <div class="m-row" style="justify-content: flex-end;">
-      <div class="m-time">오후 2:33</div>
-      <div class="m-me">좋습니다. 7시에 개찰구 앞에서 뵐게요 🙂</div>
-    </div>
-
-    <div class="m-row">
-      <div class="m-them">확인했어요. 반납은 9월 9일까지 편하실 때 주세요!</div>
-      <div class="m-time">오후 2:34</div>
-    </div>
-
-  </div>
-
-  <!-- 입력 -->
-  <div style="flex: none; border-top: 1px solid #E2DACA; background: #FBF8F1; padding: 12px 16px 34px; display: flex; align-items: center; gap: 9px;">
-    <div style="width: 38px; height: 38px; border-radius: 12px; background: #EFE9DB; display: flex; align-items: center; justify-content: center; flex: none;">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#57524A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
-    </div>
-    <div style="flex: 1; height: 42px; border-radius: 999px; background: #F4F1EA; border: 1px solid #E2DACA; display: flex; align-items: center; padding: 0 16px; font-size: 14px; color: #A39D90;">메시지 보내기…</div>
-    <div style="width: 42px; height: 42px; border-radius: 999px; background: #F26A4B; display: flex; align-items: center; justify-content: center; flex: none;">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"></path><path d="M22 2 11 13"></path></svg>
-    </div>
-  </div>
-
-</div>
+<div class="scr"><img class="base" src="cap-chat.jpg"></div>
 </x-dc>
 </body>
 </html>
