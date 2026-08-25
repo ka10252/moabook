@@ -36,8 +36,15 @@ serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
+    // 빈 객체("{}")로 뭉개지지 않게 메시지를 최대한 살려 로그+응답한다.
+    // (DB FK 등으로 삭제가 막히면 여기로 온다 — 원인을 그대로 보여준다)
+    const msg =
+      (error as { message?: string })?.message ||
+      (typeof error === 'string' ? error : '') ||
+      '탈퇴 처리에 실패했습니다';
+    console.error('delete-account failed:', msg, error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ error: msg }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
