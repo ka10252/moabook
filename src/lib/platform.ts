@@ -1,3 +1,4 @@
+import { isNative } from '@/lib/native';
 /**
  * 웹푸시 수신 조건은 플랫폼마다 다르다.
  *  - Android / PC / macOS Safari : 브라우저에서 알림 허용만 하면 된다
@@ -30,5 +31,12 @@ export const canReceivePush = () => {
   return true;
 };
 
-/** iOS인데 아직 홈 화면에 추가하지 않아 푸시를 못 받는 상태 */
-export const needsHomeScreenInstall = () => isIOS() && !isStandalone();
+/**
+ * iOS인데 아직 홈 화면에 추가하지 않아 푸시를 못 받는 상태.
+ *
+ * ⚠️ 네이티브 앱에서는 **항상 false** 여야 한다. 앱은 capacitor:// 로 뜨기 때문에
+ *    display-mode:standalone 도 navigator.standalone 도 잡히지 않아, isStandalone()이
+ *    false 가 된다 → 그대로 두면 **앱스토어에서 받은 앱이 "웹앱을 홈 화면에 추가하세요"**
+ *    라고 안내한다(온보딩 알림 스텝). 심사에서 "이거 웹사이트 아니냐"(4.2) 로 이어진다.
+ */
+export const needsHomeScreenInstall = () => !isNative && isIOS() && !isStandalone();

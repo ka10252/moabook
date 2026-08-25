@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, Search, Heart, Share, BookOpen } from 'lucide-react';
+import { isNative } from '@/lib/native';
 
 /** 버튼/탭 이름은 볼드 대신 '박스 칩'으로 표시 */
 const Chip = ({ children }: { children: ReactNode }) => (
@@ -13,7 +14,7 @@ const IconInline = ({ icon: Icon }: { icon: typeof Search }) => (
 );
 
 /** 자주 묻는 질문 — 위쪽일수록 자주 물을 것 같은 순 */
-const FAQS: { q: string; a: ReactNode }[] = [
+const FAQS: { q: string; a: ReactNode; webOnly?: boolean }[] = [
   {
     q: '책을 어떻게 빌리나요?',
     a: (
@@ -22,7 +23,20 @@ const FAQS: { q: string; a: ReactNode }[] = [
   },
   {
     q: '알림을 못 받아요. 어떻게 켜나요?',
-    a: (
+    /*
+     * 앱과 웹에서 답이 완전히 다르다.
+     * 앱은 APNs 푸시를 그냥 받으므로 권한만 켜면 되고, '홈 화면에 추가'는 해당 없다.
+     * ⚠️ 이 분기가 없으면 **앱스토어에서 받은 앱이 웹앱 설치를 안내**하게 된다.
+     * (이 컴포넌트는 공개 /support 페이지에서도 쓰인다 — 거기서는 isNative 가 false 라
+     *  웹 안내가 나가는 게 맞다.)
+     */
+    a: isNative ? (
+      <>
+        프로필 › <Chip>알림 설정</Chip>에서 알림을 켜주세요.<br />
+        한 번 <b className="text-foreground">허용 안 함</b>을 눌렀다면 iPhone은 앱이 다시 물어볼 수 없어요.
+        같은 화면의 <Chip>설정에서 알림 켜기</Chip>를 누르면 iPhone 설정으로 바로 갑니다.
+      </>
+    ) : (
       <>
         프로필 › <Chip>알림 설정</Chip>에서 앱 알림을 켜거나 텔레그램을 연동하세요.<br />
         <b className="text-foreground">아이폰</b>은 홈 화면에 추가해야 알림이 와요:
@@ -108,6 +122,8 @@ const FAQS: { q: string; a: ReactNode }[] = [
   },
   {
     q: '텔레그램 연동이 안 돼요.',
+    // 앱에는 텔레그램 연동 UI 자체가 없다(APNs 푸시를 쓴다) → 앱에서는 이 문항을 숨긴다.
+    webOnly: true,
     a: (
       <>봇 <Chip>t.me/MOAbook_bot</Chip>을 열고 대화창에 <Chip>/start</Chip>를 입력하면 연결돼요.</>
     ),
@@ -126,6 +142,9 @@ const FAQS: { q: string; a: ReactNode }[] = [
   },
 ];
 
+/** 앱에는 없는 기능(텔레그램)을 묻는 문항은 앱에서 숨긴다. */
+const VISIBLE_FAQS = FAQS.filter((f) => !(f.webOnly && isNative));
+
 export const FaqSection = () => {
   const [open, setOpen] = useState<number | null>(0);
   return (
@@ -138,7 +157,7 @@ export const FaqSection = () => {
         <BookOpen className="w-4 h-4 shrink-0" />
         처음 안내 다시 보기
       </button>
-      {FAQS.map((item, i) => {
+      {VISIBLE_FAQS.map((item, i) => {
         const isOpen = open === i;
         return (
           <div key={i} className="rounded-[14px] border border-border bg-card overflow-hidden">

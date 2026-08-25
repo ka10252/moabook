@@ -40,7 +40,10 @@ const config: CapacitorConfig = {
      *    켜둔 채로 내보내면 배포본의 웹뷰를 누구나 들여다볼 수 있다.
      *    docs/STORE_RELEASE_CHECKLIST.md 에 항목으로 넣어뒀다.
      */
-    webContentsDebuggingEnabled: true,
+    // 배포본은 **반드시 false**. 켜두면 스토어에 나간 앱의 웹뷰를 누구나
+    // Safari 개발자 도구로 열어볼 수 있고, 로컬스토리지의 세션 토큰까지 보인다.
+    // 디버깅이 필요하면 이 줄만 잠깐 true 로 바꿨다가 되돌린다.
+    webContentsDebuggingEnabled: false,
   },
 
   plugins: {

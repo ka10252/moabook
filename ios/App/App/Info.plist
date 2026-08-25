@@ -54,11 +54,11 @@
 	<array>
 		<string>armv7</string>
 	</array>
+	<!-- 세로 전용. 레이아웃이 세로 기준으로만 검증돼 있어 가로를 열어두면
+	     심사자가 기기를 돌렸을 때 깨진 화면을 보게 된다. -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
