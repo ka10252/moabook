@@ -139,7 +139,7 @@ const TermsPage = () => {
 
         <div className="pt-4 border-t border-border">
           <p className="text-xs text-muted-foreground">
-            문의: <a href="mailto:leeyjin212@gmail.com" className="underline">leeyjin212@gmail.com</a>
+            문의: <a href="mailto:admin@moabook.app" className="underline">admin@moabook.app</a>
           </p>
         </div>
       </main>

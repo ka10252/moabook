@@ -419,7 +419,9 @@ export const CommunityBoard = ({ isOpen, onClose, communityId, communityName, em
       await supabase
         .from('book_community_visibility' as never)
         .upsert({ book_id: created.id, community_id: communityId, visible: true } as never);
-      setCommunityBooks((prev) => [created, ...prev]);
+      // (#9d에서 communityBooks 상태를 없앴다 — 형제 함수 attachAladinBook과 같이
+      //  만든 책을 바로 첨부만 한다. 남아 있던 setCommunityBooks 호출이 여기서
+      //  ReferenceError를 던져, 책은 만들어졌는데 유저에겐 실패로 보였다.)
       setSelectedBook(created);
       setShowBookSearch(false);
       setManualOpen(false);

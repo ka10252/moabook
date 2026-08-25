@@ -38,12 +38,22 @@ export async function requestCameraPhotos(): Promise<{ camera: PermState; photos
   }
 }
 
-/** iOS/안드로이드 앱 설정 화면을 연다(권한을 거부한 뒤 다시 켜려면 여기로 가야 한다). */
+/**
+ * iOS/안드로이드 앱 설정 화면을 연다(권한을 거부한 뒤 다시 켜려면 여기로 가야 한다).
+ *
+ * ⚠️ 예전엔 `@capacitor/app` 의 App.openUrl 을 불렀는데 **그런 메서드가 없다.**
+ *    App 플러그인은 앱 상태(포그라운드/백그라운드·딥링크 수신)를 알려줄 뿐 URL 을 열지 못한다.
+ *    호출은 조용히 throw 됐고 catch 가 삼켜서, 버튼을 눌러도 아무 일도 일어나지 않았다.
+ *    URL 을 실제로 여는 건 `@capacitor/app-launcher` 다(iOS 의 UIApplication.open 을 부른다).
+ *
+ * 반환값은 "설정 앱이 실제로 열렸는가". 웹에서는 항상 false 다.
+ */
 export async function openAppSettings(): Promise<boolean> {
+  if (!isNative) return false;
   try {
-    const { App } = await import('@capacitor/app');
-    await App.openUrl({ url: 'app-settings:' });
-    return true;
+    const { AppLauncher } = await import('@capacitor/app-launcher');
+    const { completed } = await AppLauncher.openUrl({ url: 'app-settings:' });
+    return completed;
   } catch {
     return false;
   }

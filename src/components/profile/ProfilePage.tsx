@@ -68,7 +68,7 @@ import { TransactionDashboard } from '@/components/transaction/TransactionDashbo
 import { SchoolVerifyModal } from '@/components/profile/SchoolVerifyModal';
 import { passwordSchema } from '@/lib/passwordSchema';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
-import { Ban, Camera } from 'lucide-react';
+import { Ban } from 'lucide-react'; // Camera는 위 lucide-react 묶음에서 이미 가져온다
 import { useBadges } from '@/hooks/useBadges';
 import { BadgeStamp, BADGE_META, BADGES, type BadgeId } from '@/components/BadgeStamp';
 import { BadgeDetailSheet } from './BadgeDetailSheet';
@@ -916,12 +916,10 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                     </p>
                     <button
                       onClick={async () => {
-                        try {
-                          const { App } = await import('@capacitor/app');
-                          await App.openUrl({ url: 'app-settings:' });
-                        } catch {
-                          toast.info('설정 > MOA Book > 알림에서 켜주세요.');
-                        }
+                        // openAppSettings 는 실제로 설정 앱이 열렸는지를 돌려준다.
+                        // 못 열었으면(웹·구형 기기) 찾아가는 경로를 글로 안내한다.
+                        const opened = await openAppSettings();
+                        if (!opened) toast.info('설정 > MOA Book > 알림에서 켜주세요.');
                       }}
                       className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-primary"
                     >
