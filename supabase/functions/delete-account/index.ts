@@ -23,10 +23,10 @@ serve(async (req) => {
     const { data: { user }, error: userError } = await userClient.auth.getUser();
     if (userError || !user) throw new Error('Unauthorized');
 
-    // Use service role to delete the user
+    // Use admin key to delete the user. 새 secret 키 우선, 없으면 레거시 service_role 폴백.
     const adminClient = createClient(
       Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+      Deno.env.get('SB_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
     const { error } = await adminClient.auth.admin.deleteUser(user.id);

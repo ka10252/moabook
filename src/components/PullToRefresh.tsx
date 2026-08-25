@@ -92,7 +92,12 @@ export const PullToRefresh = ({ enabled = true }: { enabled?: boolean }) => {
       if (d * 0.5 >= THRESHOLD && !refreshing) {
         setRefreshing(true);
         setDist(44);
-        window.location.reload();
+        // ⚠️ 예전엔 window.location.reload() 로 문서를 통째로 다시 띄웠다. 그러면
+        //  (1) 어느 탭에 있든 기본(책장)으로 튕기고 (2) JS·이미지·데이터를 전부 다시
+        //  받느라 느렸다. 이제 '소프트 새로고침' — 화면은 그대로 두고 데이터만 다시
+        //  불러온다(각 화면의 데이터 훅이 moa:refresh 를 듣고 refetch).
+        window.dispatchEvent(new Event('moa:refresh'));
+        window.setTimeout(() => { setRefreshing(false); setDist(0); }, 800);
         return;
       }
       setDist(0);

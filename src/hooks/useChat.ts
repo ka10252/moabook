@@ -133,6 +133,13 @@ export const useChat = () => {
     fetchConversations();
   }, [fetchConversations]);
 
+  // 당겨서 새로고침(소프트) — 화면 유지한 채 대화목록만 다시 불러온다
+  useEffect(() => {
+    const refetch = () => fetchConversations();
+    window.addEventListener('moa:refresh', refetch);
+    return () => window.removeEventListener('moa:refresh', refetch);
+  }, [fetchConversations]);
+
   // Real-time subscription for new messages
   useEffect(() => {
     if (!user) return;

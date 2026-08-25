@@ -6,7 +6,9 @@ const VAPID_PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const VAPID_PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY")!;
 const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") ?? "mailto:admin@moabook.app";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// 새 API 키 체계의 secret 키를 우선 쓰고, 없으면 레거시 service_role 로 폴백.
+// (레거시 키를 비활성화하면 SUPABASE_SERVICE_ROLE_KEY 가 무효화되므로 SB_SECRET_KEY 로 옮긴다)
+const SERVICE_KEY = Deno.env.get("SB_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 /**
  * 이 함수를 부를 수 있는 건 우리 DB 트리거뿐이다.

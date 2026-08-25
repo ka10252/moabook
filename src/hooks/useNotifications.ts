@@ -147,6 +147,13 @@ export const useNotifications = () => {
 
   useEffect(() => { setupFor(user?.id ?? null); }, [user?.id]);
 
+  // 당겨서 새로고침(소프트) — 알림함도 다시 불러온다
+  useEffect(() => {
+    const refetch = () => { void fetchNotifications(); };
+    window.addEventListener('moa:refresh', refetch);
+    return () => window.removeEventListener('moa:refresh', refetch);
+  }, []);
+
   const notifs = useSyncExternalStore(subscribe, getNotifications, getNotifications);
   const isLoading = useSyncExternalStore(subscribe, getLoading, getLoading);
   const unreadCount = notifs.filter((n) => !n.is_read).length;

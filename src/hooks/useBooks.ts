@@ -10,16 +10,26 @@ interface UseBooksOptions {
   onlyPublic?: boolean;
 }
 
+// 세션 동안 마지막 조회 결과를 옵션별로 캐시한다(SWR).
+// 탭을 옮겼다 돌아오거나 소프트 새로고침할 때, 빈 화면·스피너 대신 이전 목록을 즉시 보여주고
+// 뒤에서 조용히 갱신한다 → "책장이 느리게 뜬다"를 없앤다.
+const booksCache = new Map<string, Book[]>();
+const cacheKey = (o: UseBooksOptions) =>
+  JSON.stringify([o.communityId ?? null, !!o.onlyMine, !!o.onlyPublic]);
+
 export const useBooks = (options: UseBooksOptions = {}) => {
   const { user } = useAuth();
-  const [books, setBooks] = useState<Book[]>([]);
-  const [loading, setLoading] = useState(true);
+  const key = cacheKey(options);
+  const [books, setBooks] = useState<Book[]>(() => booksCache.get(key) ?? []);
+  // 캐시가 있으면 즉시 그리기 위해 loading=false 로 시작(스피너/빈 화면 없이).
+  const [loading, setLoading] = useState(() => !booksCache.has(key));
   const [error, setError] = useState<string | null>(null);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const channelIdRef = useRef(Math.random().toString(36).slice(2, 10));
 
   const fetchBooks = useCallback(async () => {
-    setLoading(true);
+    // 캐시가 있으면 스피너를 띄우지 않고 조용히(백그라운드) 갱신한다.
+    if (!booksCache.has(cacheKey(options))) setLoading(true);
     setError(null);
 
     try {
@@ -77,6 +87,7 @@ export const useBooks = (options: UseBooksOptions = {}) => {
         return !r.hidden_at || r.owner_id === user?.id;
       });
       const transformedBooks = visible.map(transformDbBook);
+      booksCache.set(cacheKey(options), transformedBooks);
       setBooks(transformedBooks);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load books');
@@ -119,9 +130,11 @@ export const useBooks = (options: UseBooksOptions = {}) => {
     const refetch = () => fetchBooks();
     window.addEventListener('moa:blocked-changed', refetch);
     window.addEventListener('moa:tx-changed', refetch);
+    window.addEventListener('moa:refresh', refetch); // 당겨서 새로고침(소프트)
     return () => {
       window.removeEventListener('moa:blocked-changed', refetch);
       window.removeEventListener('moa:tx-changed', refetch);
+      window.removeEventListener('moa:refresh', refetch);
     };
   }, [fetchBooks]);
 
