@@ -1,4 +1,16 @@
 import { isNative } from '@/lib/native';
+import { toast } from 'sonner';
+import { openAppSettings } from '@/lib/permissions';
+
+/** 권한 거부 시 매번 안내 — iOS는 시스템 팝업을 최초 1회만 띄우므로 그 뒤엔 앱이 직접 알려야 한다. */
+function warnPermission(source: PhotoSource) {
+  const what = source === 'camera' ? '카메라' : '사진';
+  toast.error(`${what} 권한이 꺼져 있어요`, {
+    description: `설정에서 ${what} 접근을 켜면 사용할 수 있어요.`,
+    action: { label: '설정 열기', onClick: () => { void openAppSettings(); } },
+    duration: 6000,
+  });
+}
 
 /**
  * 사진 한 장 고르기 — 앱에서는 카메라/앨범, 웹에서는 파일 선택.
@@ -22,6 +34,23 @@ export async function pickPhoto(source: PhotoSource): Promise<Blob | null> {
 
   const { Camera, CameraResultType, CameraSource } = await import('@capacitor/camera');
 
+  // 권한 선확인. 최초엔 시스템 팝업을 띄우고(request), 이미 거부돼 있으면 OS는 다시 안 물으므로
+  // 앱이 직접 "설정에서 켜세요" 안내를 매번 띄운다. (예전엔 거부 시 조용히 null → '아무 일도 안 일어남')
+  const need: 'camera' | 'photos' = source === 'camera' ? 'camera' : 'photos';
+  try {
+    let perm = await Camera.checkPermissions();
+    let state = perm[need];
+    if (state === 'prompt' || state === 'prompt-with-rationale') {
+      perm = await Camera.requestPermissions({ permissions: [need] });
+      state = perm[need];
+    }
+    // 사진은 'limited'(제한 접근)도 사용 가능. 카메라는 'granted'만.
+    const ok = state === 'granted' || (need === 'photos' && state === 'limited');
+    if (!ok) { warnPermission(source); return null; }
+  } catch {
+    // 권한 조회 자체가 실패하면 아래 getPhoto 를 그대로 시도(기존 동작 유지)
+  }
+
   try {
     const photo = await Camera.getPhoto({
       // uri 로 받아 fetch 한다. base64 로 받으면 큰 사진에서 문자열이 수십 MB가 되어
@@ -40,9 +69,11 @@ export async function pickPhoto(source: PhotoSource): Promise<Blob | null> {
     const res = await fetch(photo.webPath);
     return await res.blob();
   } catch (err) {
-    // 사용자가 취소해도 예외로 온다 — 실패와 구분해 조용히 넘긴다.
     const msg = String((err as { message?: string })?.message ?? err);
-    if (/cancel|denied|User cancelled/i.test(msg)) return null;
+    // 사용자가 취소한 경우만 조용히 넘긴다.
+    if (/cancel|User cancelled/i.test(msg)) return null;
+    // 권한 문제가 여기로 오면(선확인을 못 한 경우 등) 조용히 넘기지 말고 안내한다.
+    if (/denied|permission|not authorized|사용 권한/i.test(msg)) { warnPermission(source); return null; }
     throw err;
   }
 }
