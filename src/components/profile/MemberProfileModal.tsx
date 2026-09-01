@@ -61,6 +61,8 @@ export const MemberProfileModal = ({
   const { isBlocked, blockUser, unblockUser } = useBlockedUsers();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [books, setBooks] = useState<Book[]>([]);
+  // 커뮤니티에만 공개된 책 → bookId : 커뮤니티명 ("OO에만 공개" 스티커용)
+  const [commBadge, setCommBadge] = useState<Record<string, string>>({});
   const [completedDeals, setCompletedDeals] = useState<number | null>(null);
   const [memberBadges, setMemberBadges] = useState<EarnedBadge[]>([]);
   const [loading, setLoading] = useState(false);
@@ -122,7 +124,9 @@ export const MemberProfileModal = ({
           setCompletedDeals(typeof deals === 'number' ? deals : null);
         });
 
-      // Fetch user's books (public or owned by them)
+      // 이 사람의 책을 가져온다. is_public 필터를 걸지 않으면 RLS가 알아서
+      //  ①공개책 ②내가 속한 커뮤니티에 공개된 이 사람의 책 ③(본인이면)내 책
+      // 만 돌려준다. 그래서 "같은 커뮤니티 사람"은 그 사람 프로필에서 커뮤니티 공개 책도 보게 된다.
       const { data: booksData, error: booksError } = await supabase
         .from('books')
         .select(`
@@ -131,11 +135,21 @@ export const MemberProfileModal = ({
           community:communities!books_community_id_fkey(name)
         `)
         .eq('owner_id', userId)
-        .eq('is_public', true)
         .order('created_at', { ascending: false });
 
       if (booksError) throw booksError;
-      setBooks((booksData || []).map(transformDbBook));
+      const rows = booksData || [];
+      setBooks(rows.map(transformDbBook));
+
+      // 비공개(커뮤니티 전용) 책에 "OO에만 공개" 스티커.
+      // RLS가 이미 '내가 속한 커뮤니티(books.community_id)에 공개된 책'만 돌려주므로,
+      // 여기 온 비공개 책은 안전하게 그 커뮤니티명을 붙이면 된다(select에 community.name 포함).
+      const badge: Record<string, string> = {};
+      rows.forEach((b) => {
+        const bb = b as { id: string; is_public?: boolean; community?: { name?: string } | null };
+        if (!bb.is_public) badge[bb.id] = bb.community?.name || '커뮤니티';
+      });
+      setCommBadge(badge);
     } catch (err) {
       console.error('Failed to fetch profile:', err);
     } finally {
@@ -292,14 +306,20 @@ export const MemberProfileModal = ({
                       ) : (
                         <div className="p-4 grid grid-cols-3 gap-3">
                           {books.map((book) => (
-                            <BookCover
-                              key={book.id}
-                              book={book}
-                              onClick={() => {
-                                onBookClick?.(book);
-                                onClose();
-                              }}
-                            />
+                            <div key={book.id} className="relative">
+                              <BookCover
+                                book={book}
+                                onClick={() => {
+                                  onBookClick?.(book);
+                                  onClose();
+                                }}
+                              />
+                              {commBadge[book.id] && (
+                                <span className="absolute top-1 left-1 z-10 max-w-[90%] truncate rounded-md bg-foreground/80 px-1.5 py-0.5 text-[10px] font-semibold text-background shadow-sm">
+                                  🔒 {commBadge[book.id]}에만 공개
+                                </span>
+                              )}
+                            </div>
                           ))}
                         </div>
                       )}

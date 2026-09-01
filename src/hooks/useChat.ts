@@ -447,14 +447,21 @@ export const useMessages = (conversationId: string | null) => {
       return { error: new Error('Invalid message') };
     }
 
-    const { error } = await supabase.from('messages').insert({
-      conversation_id: conversationId,
-      sender_id: user.id,
-      content: content.trim(),
-    });
+    const { data, error } = await supabase
+      .from('messages')
+      .insert({
+        conversation_id: conversationId,
+        sender_id: user.id,
+        content: content.trim(),
+      })
+      .select()
+      .single();
 
-    // Update conversation's last_message_at
+    // 낙관적 반영 — realtime INSERT 이벤트가 늦거나(네트워크 불량) 끊겨도 내가 보낸 메시지는
+    // 즉시 화면에 뜬다. 예전엔 realtime 에만 의존해 "나갔다 들어와야 보임" 이 생겼다.
+    // realtime 으로 같은 행이 또 와도 id 로 중복 제거된다(아래 구독 핸들러도 동일).
     if (!error) {
+      if (data) setMessages((prev) => (prev.some((m) => m.id === (data as Message).id) ? prev : [...prev, data as Message]));
       await supabase
         .from('conversations')
         .update({ last_message_at: new Date().toISOString() })

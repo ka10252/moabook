@@ -35,14 +35,16 @@ import { useTheme } from '@/hooks/useTheme';
 const SG_CENTER: L.LatLngExpression = [1.3421, 103.8198];
 const SG_BOUNDS = L.latLngBounds([1.16, 103.55], [1.50, 104.12]);
 
-// CARTO 무료 basemap 타일이 2025년경부터 API 키를 요구하도록 바뀌어 "API key required"
-// 타일이 떴다(외부 정책 변경). 키가 필요 없는 OpenStreetMap 표준 타일로 교체한다.
-// (표준 타일은 라벨이 있어 오히려 동네 이름이 보인다. {r}=retina, {s}=a/b/c 서브도메인)
+// CARTO 무료 basemap 이 API 키를 요구하도록 바뀌어(외부 정책 변경) "API key required" 가 떴다.
+// OSM 표준으로 바꿨더니 라벨(글자)이 많아 예전의 깔끔한 nolabels 느낌이 사라졌다.
+// → 키가 필요 없으면서 **라벨이 없는** ESRI Light Gray Base 로 교체(예전 CARTO Voyager와 유사).
+//   주의: ESRI 는 타일 좌표가 {z}/{y}/{x}(y가 먼저) 순서다. 라벨 레이어(Reference)는 안 얹어야
+//   글자 없는 회색 지도가 된다. 네이티브 최대 줌 16(그 이상은 Leaflet 이 확대).
 const TILES = {
-  light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  dark: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+  dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
 } as const;
-const TILE_ATTR = '&copy; OpenStreetMap contributors';
+const TILE_ATTR = 'Tiles &copy; Esri';
 
 /**
  * 역 레이어 표시 규칙.
@@ -223,7 +225,8 @@ export function BookMapView({ books, onSelectBook, myStationId }: Props) {
       // (Leaflet 1.9에서 tap 핸들러가 제거됐다 — 예전에 넣어둔 tap: true는 아무 일도
       //  하지 않아 지웠다. 한 손가락 세로 스크롤은 기본 동작으로 페이지에 넘어간다.)
     });
-    tileRef.current = L.tileLayer(TILES.light, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
+    // ESRI Light Gray 는 네이티브 타일이 줌 16까지 → 그 이상은 Leaflet 이 확대(maxNativeZoom).
+    tileRef.current = L.tileLayer(TILES.light, { attribution: TILE_ATTR, maxZoom: 19, maxNativeZoom: 16 }).addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     // 역 레이어를 먼저 깔아 책 마커가 항상 그 위에 오게 한다.
     stationLayerRef.current = L.layerGroup().addTo(map);
