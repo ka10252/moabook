@@ -35,11 +35,14 @@ import { useTheme } from '@/hooks/useTheme';
 const SG_CENTER: L.LatLngExpression = [1.3421, 103.8198];
 const SG_BOUNDS = L.latLngBounds([1.16, 103.55], [1.50, 104.12]);
 
+// CARTO 무료 basemap 타일이 2025년경부터 API 키를 요구하도록 바뀌어 "API key required"
+// 타일이 떴다(외부 정책 변경). 키가 필요 없는 OpenStreetMap 표준 타일로 교체한다.
+// (표준 타일은 라벨이 있어 오히려 동네 이름이 보인다. {r}=retina, {s}=a/b/c 서브도메인)
 const TILES = {
-  light: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',
+  light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  dark: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
 } as const;
-const TILE_ATTR = '&copy; OpenStreetMap &copy; CARTO';
+const TILE_ATTR = '&copy; OpenStreetMap contributors';
 
 /**
  * 역 레이어 표시 규칙.
