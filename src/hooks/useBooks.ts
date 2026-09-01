@@ -100,28 +100,34 @@ export const useBooks = (options: UseBooksOptions = {}) => {
     fetchBooks();
   }, [fetchBooks]);
 
-  // Realtime subscription — refresh on any books change
+  // Realtime — **내 책 변경만** 구독한다.
   //
-  // 주의할 점 두 가지:
-  //  1) 채널 토픽이 고정 문자열이면 useBooks를 쓰는 화면(책장/내 서재)이 동시에 뜰 때 충돌한다.
-  //  2) books 테이블의 모든 변경이 전체 목록 재조회를 부른다. 유저가 늘면 한 명이 책을 올릴 때마다
-  //     접속자 전원이 조인 걸린 풀 쿼리를 다시 던진다. 짧은 시간의 연속 이벤트는 한 번으로 합친다.
+  // 예전엔 books 테이블의 '모든' 변경을 구독해서, 한 명이 책을 올리면 접속자 전원이 조인 걸린
+  // 풀 쿼리를 다시 던졌다(동접 늘수록 N×M 폭증 = 렉의 주범). 이제:
+  //  · 내 업로드/수정 → 즉시 반영 (내 owner_id 이벤트만 받음, 트래픽 극소)
+  //  · 남의 업로드    → 실시간 반영 안 함. 책장에 (다시) 들어와 마운트될 때 새로 불러온다.
+  // 게스트(비로그인)는 구독하지 않는다.
   useEffect(() => {
+    if (!user?.id) return;
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
     channelRef.current = supabase
-      .channel(`books-changes:${channelIdRef.current}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'books' }, () => {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => fetchBooks(), 300);
-      })
+      .channel(`books-own:${channelIdRef.current}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'books', filter: `owner_id=eq.${user.id}` },
+        () => {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(() => fetchBooks(), 200);
+        },
+      )
       .subscribe();
 
     return () => {
       clearTimeout(debounceTimer);
       if (channelRef.current) supabase.removeChannel(channelRef.current);
     };
-  }, [fetchBooks]);
+  }, [fetchBooks, user?.id]);
 
   // 차단/해제 시 즉시 재조회 — 차단한 사람 책은 RLS로 걸러져 목록에서 바로 사라진다.
   // 거래 변경(moa:tx-changed)에도 재조회 — 내가 빌리거나 빌려준 직후 책 상태(대여중/가능)가
