@@ -44,6 +44,9 @@ export const useChat = () => {
   const [totalUnreadCount, setTotalUnreadCount] = useState(0);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const unreadRefreshRef = useRef<ReturnType<typeof setTimeout>>();
+  // 내 대화 id 집합 — 실시간 메시지가 '내 대화의 것'일 때만 재조회하려고 들고 있는다(팬아웃 방지).
+  const myConvIdsRef = useRef<Set<string>>(new Set());
+  const channelIdRef = useRef(Math.random().toString(36).slice(2, 10));
 
   const fetchConversations = useCallback(async () => {
     if (!user) {
@@ -70,6 +73,7 @@ export const useChat = () => {
       }
 
       const convIds = data.map(c => c.id);
+      myConvIdsRef.current = new Set(convIds); // 실시간 가드용 최신 내 대화 목록
       const otherUserIds = data.map(c =>
         c.participant_1 === user.id ? c.participant_2 : c.participant_1
       );
@@ -140,37 +144,37 @@ export const useChat = () => {
     return () => window.removeEventListener('moa:refresh', refetch);
   }, [fetchConversations]);
 
-  // Real-time subscription for new messages
+  // Real-time subscription.
+  //
+  // ⚠️ 예전엔 messages 테이블의 '모든' INSERT/UPDATE 를 구독해서, 시스템 어디서든 메시지가
+  //    오가면 접속자 전원이 대화목록 전체를 재조회했다(동접 늘수록 폭증 = 렉).
+  // 이제:
+  //  · messages 이벤트는 **내 대화(myConvIds)의 것일 때만** 재조회 → 남의 대화 메시지는 무시.
+  //  · 나와의 **새 대화**는 conversations 테이블을 '내가 참여자'로 필터해 구독 → 새 채팅도 놓치지 않음.
+  //  · OS 알림은 useNotifications(유저별 필터)가 담당하므로 여기선 안 띄운다.
   useEffect(() => {
     if (!user) return;
 
+    const isMine = (row: unknown) => {
+      const cid = (row as { conversation_id?: string } | null)?.conversation_id;
+      return !!cid && myConvIdsRef.current.has(cid);
+    };
+    const refetchSoon = () => {
+      if (unreadRefreshRef.current) clearTimeout(unreadRefreshRef.current);
+      unreadRefreshRef.current = setTimeout(() => fetchConversations(), 200);
+    };
+
     channelRef.current = supabase
-      .channel('conversations-updates')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'messages',
-        },
-        () => {
-          // OS 알림은 useNotifications(모듈 단일 채널, id 중복 제거)가 담당한다.
-          // 여기서 다시 new window.Notification 을 띄우면, useChat이 여러 곳(헤더·채팅목록·위시)에서
-          // 마운트되는 만큼 같은 메시지에 알림이 2~3번 뜬다(= "대여수락 3연속"). 그래서 제거.
-          // 이 구독은 대화목록·헤더 미읽음 배지를 갱신하는 용도로만 남긴다.
-          fetchConversations();
-        }
-      )
-      // 메시지를 읽으면(is_read UPDATE) 미읽음 수가 바뀐다 → 헤더 채팅 아이콘 카운트를 실시간 반영.
-      // 대화를 열면 여러 건이 한꺼번에 읽음 처리되므로 디바운스로 한 번만 갱신.
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'messages' },
-        () => {
-          if (unreadRefreshRef.current) clearTimeout(unreadRefreshRef.current);
-          unreadRefreshRef.current = setTimeout(() => fetchConversations(), 250);
-        }
-      )
+      .channel(`conversations-updates:${channelIdRef.current}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (p) => {
+        if (isMine(p.new)) refetchSoon(); // 내 대화의 새 메시지만 반영
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (p) => {
+        if (isMine(p.new)) refetchSoon(); // 내 대화의 읽음 변화만 반영
+      })
+      // 나와의 새 대화(내가 참여자) 생성 → 새 채팅 포착. 참여자 컬럼이 둘이라 각각 구독.
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations', filter: `participant_1=eq.${user.id}` }, refetchSoon)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations', filter: `participant_2=eq.${user.id}` }, refetchSoon)
       .subscribe();
 
     return () => {
