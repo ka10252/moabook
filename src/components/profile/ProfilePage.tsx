@@ -65,6 +65,7 @@ import { TelegramSettings } from '@/components/profile/TelegramSettings';
 import { CharacterEditor } from '@/components/virtual/CharacterEditor';
 import { FaqSection } from '@/components/profile/FaqSection';
 import { TransactionDashboard } from '@/components/transaction/TransactionDashboard';
+import { MemberProfileModal } from '@/components/profile/MemberProfileModal';
 import { SchoolVerifyModal } from '@/components/profile/SchoolVerifyModal';
 import { passwordSchema } from '@/lib/passwordSchema';
 import { useBlockedUsers } from '@/hooks/useBlockedUsers';
@@ -207,6 +208,8 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
   const { badges: myBadges } = useBadges();
   const [showRegionBlock, setShowRegionBlock] = useState(false);
   const [stats, setStats] = useState<Stats>({ registered: 0, lent: 0, deals: 0 });
+  // '등록한 책' 탭 → 남들이 보는 내 공개 프로필(카드+내 책장) 미리보기
+  const [showMyPublicProfile, setShowMyPublicProfile] = useState(false);
   const [showTransactions, setShowTransactions] = useState(false);
   const [transactionsTab, setTransactionsTab] = useState<'active' | 'history'>('active');
   const { blocked, unblockUser, loading: blockedLoading } = useBlockedUsers();
@@ -599,7 +602,7 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
             {/* 지표 */}
             <div className="flex mt-5 bg-card border border-border rounded-[14px] py-4">
               {[
-                { n: stats.registered, l: '등록한 책', onClick: undefined as (() => void) | undefined },
+                { n: stats.registered, l: '등록한 책', onClick: () => setShowMyPublicProfile(true) },
                 { n: stats.lent, l: '빌려주는 중', onClick: () => { setTransactionsTab('active'); setShowTransactions(true); } },
                 { n: stats.deals, l: '거래완료', onClick: () => { setTransactionsTab('history'); setShowTransactions(true); } },
               ].map((s, i) => (
@@ -1389,6 +1392,13 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
         open={schoolModalOpen}
         onClose={() => setSchoolModalOpen(false)}
         onVerified={(s) => setSchool(s)}
+      />
+
+      {/* '등록한 책' 탭 → 남들이 보는 내 공개 프로필 카드 + 내 책장 미리보기 */}
+      <MemberProfileModal
+        isOpen={showMyPublicProfile}
+        onClose={() => setShowMyPublicProfile(false)}
+        userId={user?.id ?? null}
       />
     </div>
   );
