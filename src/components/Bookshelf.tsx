@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback, Fragment } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback, Fragment, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { track } from '@/lib/analytics';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,7 +24,8 @@ import { supabase } from '@/integrations/supabase/client';
 // ⚠️ lucide의 Map은 반드시 별칭으로 가져온다. 그냥 `Map`으로 import 하면
 //    이 모듈 안에서 전역 Map 생성자를 가려 `new Map<...>()`이 "Map is not a constructor"로 터진다.
 import { ChevronDown, Loader2, BookOpen, Heart, History, Search, X, MapPin, SlidersHorizontal, LayoutGrid, Library, Map as MapIcon, ArrowLeft, Star, Tag } from 'lucide-react';
-import { BookMapView } from '@/components/BookMapView';
+// 지도 뷰(BookMapView)는 MapLibre(~1MB)를 끌어온다 → '지도로 보기'를 열 때만 로드(지연 로딩).
+const BookMapView = lazy(() => import('@/components/BookMapView').then((m) => ({ default: m.BookMapView })));
 import { MRT_STATIONS, getStation, SG_REGION_ORDER } from '@/data/mrtStations';
 
 // 관심 지역 필터는 세분화된 district 대신 큰 권역(중부/서부/동부/북동부/북부)으로 고른다.
@@ -972,15 +973,17 @@ export const Bookshelf = ({
           </div>
         ) : viewMode === 'map' ? (
           <div className="max-w-[520px] mx-auto w-full -mx-2">
-            <BookMapView
-              books={filteredBooks}
-              myStationId={myStation}
-              onSelectBook={(book) => {
-                trackBrowse();
-                track('book_viewed', { book_id: book.id, from: 'map' });
-                setSelectedBook(book);
-              }}
-            />
+            <Suspense fallback={<div className="h-[60vh] flex items-center justify-center text-sm text-muted-foreground">지도 불러오는 중…</div>}>
+              <BookMapView
+                books={filteredBooks}
+                myStationId={myStation}
+                onSelectBook={(book) => {
+                  trackBrowse();
+                  track('book_viewed', { book_id: book.id, from: 'map' });
+                  setSelectedBook(book);
+                }}
+              />
+            </Suspense>
           </div>
         ) : (
           <motion.div

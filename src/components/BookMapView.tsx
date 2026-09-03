@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import '@maplibre/maplibre-gl-leaflet'; // L.maplibreGL 추가(내부에서 maplibre-gl require)
 import { MapPin } from 'lucide-react';
 import { Book } from '@/types/book';
 import { getStation, MRT_STATIONS, MrtStation } from '@/data/mrtStations';
-import { useTheme } from '@/hooks/useTheme';
 
 /**
  * 책을 "가까운 MRT역" 단위로 실제 지도에 띄우는 뷰.
@@ -35,16 +36,11 @@ import { useTheme } from '@/hooks/useTheme';
 const SG_CENTER: L.LatLngExpression = [1.3421, 103.8198];
 const SG_BOUNDS = L.latLngBounds([1.16, 103.55], [1.50, 104.12]);
 
-// CARTO 무료 basemap 이 API 키를 요구하도록 바뀌어(외부 정책 변경) "API key required" 가 떴다.
-// OSM 표준으로 바꿨더니 라벨(글자)이 많아 예전의 깔끔한 nolabels 느낌이 사라졌다.
-// → 키가 필요 없으면서 **라벨이 없는** ESRI Light Gray Base 로 교체(예전 CARTO Voyager와 유사).
-//   주의: ESRI 는 타일 좌표가 {z}/{y}/{x}(y가 먼저) 순서다. 라벨 레이어(Reference)는 안 얹어야
-//   글자 없는 회색 지도가 된다. 네이티브 최대 줌 16(그 이상은 Leaflet 이 확대).
-const TILES = {
-  light: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-  dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-} as const;
-const TILE_ATTR = 'Tiles &copy; Esri';
+// OpenFreeMap Bright — 키/등록/사용량제한 없는 무료 벡터 타일(MapLibre GL).
+// 녹지·물·도로가 색으로 구분되는 밝은 컬러 스타일. Leaflet 위에 벡터 레이어로 얹는다.
+// (더 깔끔한 연한 톤은 'positron', 더 상세한 컬러는 'liberty')
+const OFM_STYLE = 'https://tiles.openfreemap.org/styles/bright';
+const TILE_ATTR = '&copy; OpenFreeMap · OpenStreetMap';
 
 /**
  * 역 레이어 표시 규칙.
@@ -199,8 +195,7 @@ export function BookMapView({ books, onSelectBook, myStationId }: Props) {
   const layerRef = useRef<L.LayerGroup | null>(null);
   const stationLayerRef = useRef<L.LayerGroup | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  const tileRef = useRef<L.TileLayer | null>(null);
-  const { theme } = useTheme();
+  const tileRef = useRef<L.Layer | null>(null);
   // 마커 클릭 콜백은 ref로 잡는다. deps에 넣으면 부모가 리렌더될 때마다 마커를 다시 그린다.
   const selectRef = useRef(onSelectBook);
   selectRef.current = onSelectBook;
@@ -225,8 +220,10 @@ export function BookMapView({ books, onSelectBook, myStationId }: Props) {
       // (Leaflet 1.9에서 tap 핸들러가 제거됐다 — 예전에 넣어둔 tap: true는 아무 일도
       //  하지 않아 지웠다. 한 손가락 세로 스크롤은 기본 동작으로 페이지에 넘어간다.)
     });
-    // ESRI Light Gray 는 네이티브 타일이 줌 16까지 → 그 이상은 Leaflet 이 확대(maxNativeZoom).
-    tileRef.current = L.tileLayer(TILES.light, { attribution: TILE_ATTR, maxZoom: 19, maxNativeZoom: 16 }).addTo(map);
+    // OpenFreeMap 벡터 타일(MapLibre GL)을 Leaflet 레이어로 얹는다.
+    tileRef.current = (L as unknown as {
+      maplibreGL: (opts: { style: string; attribution?: string }) => L.Layer;
+    }).maplibreGL({ style: OFM_STYLE, attribution: TILE_ATTR }).addTo(map);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     // 역 레이어를 먼저 깔아 책 마커가 항상 그 위에 오게 한다.
     stationLayerRef.current = L.layerGroup().addTo(map);
@@ -239,12 +236,8 @@ export function BookMapView({ books, onSelectBook, myStationId }: Props) {
     return () => { ro.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
 
-  /* 테마가 바뀌면 타일만 갈아끼운다 — 지도를 다시 만들면 보던 위치가 날아간다 */
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !tileRef.current) return;
-    tileRef.current.setUrl(theme === 'dark' ? TILES.dark : TILES.light);
-  }, [theme]);
+  /* OpenFreeMap Positron 은 단일(밝은) 스타일이라 다크 모드에서도 그대로 쓴다.
+     (지도는 밝게 유지 — 마커·역 표시는 위 레이어에 얹혀 잘 보인다) */
 
   /* 마커 갱신 */
   useEffect(() => {

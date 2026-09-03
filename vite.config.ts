@@ -11,6 +11,11 @@ export default defineConfig({
       overlay: false,
     },
   },
+  // maplibre-gl 은 웹워커를 쓰는데 Vite 의존성 최적화가 그 워커 파일을 못 잡아
+  // 지도가 초기화되지 않았다(dev). 사전번들에서 제외하면 ESM 그대로 로드돼 워커가 정상 동작한다.
+  optimizeDeps: {
+    exclude: ["maplibre-gl"],
+  },
   plugins: [
     react(),
     VitePWA({
