@@ -69,9 +69,15 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      // 'maplibre-gl' 딱 그것만 CSP 빌드로 — 워커를 별도 파일로 서빙할 수 있어 Capacitor(WKWebView)
+      //  에서도 지도가 뜬다. 서브경로(css·worker)는 정규식으로 제외해 원래대로 둔다.
+      {
+        find: /^maplibre-gl$/,
+        replacement: path.resolve(__dirname, "./node_modules/maplibre-gl/dist/maplibre-gl-csp.js"),
+      },
+    ],
   },
   build: {
     rollupOptions: {

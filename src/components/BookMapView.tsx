@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import maplibregl from 'maplibre-gl'; // vite alias 로 CSP 빌드가 로드됨(클래식 워커)
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '@maplibre/maplibre-gl-leaflet'; // L.maplibreGL 추가(내부에서 maplibre-gl require)
+
+// Capacitor(WKWebView)는 워커에 코드를 안 실어줘서 인라인/blob 워커가 실패한다 → 지도 타일이
+// 안 뜬다. CSP 빌드의 워커를 public 에서 서빙(/maplibre-gl-csp-worker.js)하고 그 URL 로 연결하면
+// WKWebView 에서도 워커가 로드돼 렌더된다. (웹에서도 동일하게 동작)
+maplibregl.setWorkerUrl('/maplibre-gl-csp-worker.js');
 import { MapPin } from 'lucide-react';
 import { Book } from '@/types/book';
 import { getStation, MRT_STATIONS, MrtStation } from '@/data/mrtStations';
