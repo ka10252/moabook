@@ -62,6 +62,12 @@ const config: CapacitorConfig = {
       // body.keyboard-open 으로 탭바를 숨겨 해결한다(src/lib/native.ts, index.css).
       resize: 'native',
     },
+    // OTA 웹 업데이트(Capgo). autoUpdate=true → 앱 시작 시 새 웹 번들을 확인·다운로드하고
+    // 다음 백그라운드/재시작 때 적용한다. 실제 배포는 `npx @capgo/cli bundle upload` 로 올린다.
+    // 웹 층(JS/CSS/React)만 갱신되고, 네이티브(플러그인·권한)는 여전히 앱스토어가 필요하다.
+    CapacitorUpdater: {
+      autoUpdate: true,
+    },
   },
 };
 

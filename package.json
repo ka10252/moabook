@@ -45,6 +45,7 @@
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
     "@capawesome/capacitor-badge": "^8.0.2",
+    "@capgo/capacitor-updater": "^8.51.15",
     "@fontsource/noto-sans-kr": "^5.2.9",
     "@fontsource/plus-jakarta-sans": "^5.2.8",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",

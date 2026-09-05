@@ -48,3 +48,12 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+// OTA(Capgo) — 앱이 정상 렌더된 뒤 "이 번들 문제없음"을 알린다.
+// 이걸 제때 안 부르면 Capgo 가 방금 받은 새 웹 번들을 이전 것으로 자동 롤백한다(안전장치).
+// 네이티브에서만 동작(웹/PWA 는 해당 없음).
+if (isNative) {
+  import("@capgo/capacitor-updater")
+    .then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady())
+    .catch(() => { /* 플러그인 미탑재 빌드에서도 앱이 죽지 않게 */ });
+}
