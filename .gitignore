@@ -63,3 +63,6 @@ ios/.swiftpm/
 *.p8
 *.mobileprovision
 *.p12
+
+# local backups
+*.bundle

@@ -14,7 +14,7 @@ Supabase 기본 메일 발송은 **시간당 2통**이다. 테스트용이지 �
 
 ### 왜 SendGrid Single Sender가 아닌가
 
-SendGrid Single Sender는 `leeyjin212@gmail.com`을 발신자로 등록하는 방식이다.
+SendGrid Single Sender는 `you@example.com`을 발신자로 등록하는 방식이다.
 그러면 메일이 **"gmail.com에서 보냈다"고 주장하면서 실제로는 SendGrid 서버에서** 나간다.
 받는 쪽(Gmail·Outlook·네이버)은 이걸 세 단계로 검사한다:
 

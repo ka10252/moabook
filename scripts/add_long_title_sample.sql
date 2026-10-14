@@ -14,7 +14,7 @@ select
   true,
   u.id
 from auth.users u
-where u.email = 'leeyjin212@gmail.com';   -- ← 본인 이메일로 교체
+where u.email = 'you@example.com';   -- ← 본인 이메일로 교체
 
 -- 확인 후 지우고 싶으면:
 -- delete from public.books where title like '아주 긴 제목의 책은%';
