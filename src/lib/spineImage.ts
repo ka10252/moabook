@@ -15,25 +15,20 @@ import { useSyncExternalStore } from 'react';
 
 export type SpineDims = { w: number; h: number };
 
-/** 책이 서는 자리 높이(px) — EditorialShelf SHELF_BOOK_AREA_H(224) - pt-6(24). 서가 배치 계산의 기준. */
-export const SHELF_BOOK_PX = 200;
+/** 책이 서는 자리 높이(px) — EditorialShelf SHELF_BOOK_AREA_H(252) - pt-3(12). 서가 배치 계산의 기준. */
+export const SHELF_BOOK_PX = 240;
 
-/** 이 높이(이미지 px)를 서가 100% 높이로 본다. 알라딘 책등은 대략 650~860px. */
-const REF_IMAGE_H = 860;
-const MIN_HEIGHT_PCT = 72;
 /**
- * 두께 = 실제 두께 비율(w/h) × THICKNESS_PX — **모든 책에 같은 배율**.
- * 실제 비율 그대로(높이 200px 기준)면 얇은 책은 6~13px 라 폰에서 아무것도 안 읽힌다.
- * 그렇다고 범위를 압축하면 두께 차이가 사라진다(미국주식 처음공부 0.102 vs 데이터 문해력 0.065
- * 가 44 vs 36px 로 비슷해 보였다 — 2026-12-17 피드백). 그래서 같은 배율로 키워 **차이 비율을 유지**하고,
- * 너무 얇은 책만 최소 두께로 받친다.
- *   0.065 → 28px,  0.102 → 44px,  0.13 → 56px,  0.05 이하 → 24px(최소)
+ * 사진 책등은 **원본 비율 그대로** 그린다(잘림·가로 늘림 없음 — 늘리면 글씨가 뚱뚱해진다).
+ * 모든 책을 같은 배율(SHELF_BOOK_PX / REF_IMAGE_H)로 줄이므로
+ *   · 두께 차이 = 실제 두께(페이지 수) 차이 그대로
+ *   · 높이 차이 = 실제 판형 차이 그대로(큰 책은 크게)
+ * 이미지가 REF_IMAGE_H 보다 크면 서가 높이에 맞춰 같은 비율로 줄인다.
  */
-const THICKNESS_PX = 430;
-const MIN_WIDTH_PX = 24;
-const MAX_WIDTH_PX = 60;
-/** 넓힌 만큼 이미지를 키운다 — 가로로만 늘리면 찌그러지니 이 배율까지는 고르게 키우고(위아래 조금 잘림) 나머지만 가로로 늘린다. */
-const MAX_UNIFORM_SCALE = 1.35;
+const REF_IMAGE_H = 860;
+/** 너무 얇아 누르기 힘든 책만 최소 두께 — 이때만 아주 살짝 가로로 늘어난다 */
+const MIN_WIDTH_PX = 8;
+const MIN_HEIGHT_RATIO = 0.75;
 
 export const spineUrlFrom = (cover?: string | null): string | null => {
   if (!cover || !cover.includes('image.aladin.co.kr/product/')) return null;
@@ -107,18 +102,14 @@ export interface SpinePhotoMetrics {
   url: string;
   heightPct: number;
   widthPx: number;
-  /** 이미지 높이 배율(≥1) — 1보다 크면 위아래가 조금 잘린다 */
-  imgScaleY: number;
 }
 
 export const spinePhotoMetrics = (url: string, d: SpineDims): SpinePhotoMetrics => {
-  const heightPct = Math.round(Math.min(100, Math.max(MIN_HEIGHT_PCT, (d.h / REF_IMAGE_H) * 100)));
-  const heightPx = (SHELF_BOOK_PX * heightPct) / 100;
-  const ratio = d.w / d.h;
-  const widthPx = Math.round(Math.min(MAX_WIDTH_PX, Math.max(MIN_WIDTH_PX, ratio * THICKNESS_PX)));
-  const naturalW = heightPx * ratio;
-  const imgScaleY = Math.min(MAX_UNIFORM_SCALE, Math.max(1, widthPx / naturalW));
-  return { url, heightPct, widthPx, imgScaleY };
+  // 알라딘 책등은 대개 650~860px 이지만 가끔 150px 짜리 저해상도가 섞인다(예: 고백록 15×150).
+  // 픽셀 크기만 믿으면 그런 책이 장난감처럼 작아지므로 높이는 75%~100% 사이로 둔다(비율은 그대로).
+  const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, d.h / REF_IMAGE_H));
+  const widthPx = Math.max(MIN_WIDTH_PX, Math.round(((heightPx * d.w) / d.h) * 10) / 10);
+  return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx };
 };
 
 /** 사진 책등을 쓸 수 있으면 그 치수, 아니면 null(아직 모르거나 없음). */

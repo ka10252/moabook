@@ -99,7 +99,7 @@ const heightFromTitle = (title: string) => {
  *   1. 100% 책등의 글자 영역을 160×0.92=147 로 어림했다 → 실제는 **145px**
  *   2. **공백을 반각(0.55칸)으로 셌다** → 세로쓰기에서 공백은 0.30칸뿐이다.
  */
-const SPAN_MAX_PX = 181;      // heightPct=100 일 때 글자가 들어가는 세로 길이 (책 160px일 때 측정값 145 → 200px로 비례, audit:spine 재확인)
+const SPAN_MAX_PX = 217;      // heightPct=100 일 때 글자가 들어가는 세로 길이 (책 160px일 때 측정값 145 → 240px로 비례, audit:spine 재확인)
 const LINE_RESERVE = 20;      // 위아래 장식 선이 차지하는 몫 — 글자가 선에 닿지 않게
 const SAFETY_PX = 3;
 
@@ -279,13 +279,9 @@ export const BookSpine = ({
             draggable={false}
             decoding="async"
             title={book.title}
-            className="absolute left-0 w-full select-none max-w-none"
-            // 얇은 책은 넓힌 책등에 맞춰 이미지를 위아래로 조금 더 키워(잘림) 가로 찌그러짐을 줄인다
-            style={{
-              objectFit: 'fill',
-              height: `${photo.imgScaleY * 100}%`,
-              top: `${(-(photo.imgScaleY - 1) / 2) * 100}%`,
-            }}
+            // 원본 비율 그대로 — 책등 상자 자체가 이미지 비율이라 잘리거나 늘어나지 않는다
+            className="absolute inset-0 w-full h-full select-none"
+            style={{ objectFit: 'fill' }}
             // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
             onError={() => recordSpineDims(photo.url, null)}
           />

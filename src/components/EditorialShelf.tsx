@@ -20,11 +20,12 @@ interface EditorialShelfProps {
  * 하나의 통짜 책꽂이처럼 이어지게 한다. 라이트/다크 테마 모두 대응.
  */
 /**
- * 책이 서는 자리 높이(px). 위 여백 pt-6(24)을 빼면 책 최대 높이 200px.
- * 184(책 160px)였는데 폰에서 책등 글자가 안 읽혀 키웠다(2026-12-17).
+ * 책이 서는 자리 높이(px). 위 여백 pt-3(12)을 빼면 책 최대 높이 240px.
+ * 184(책 160px)였는데 폰에서 책등 글자가 안 읽혀 키웠다(2026-12-17). 사진 책등은 원본 비율을
+ * 그대로 쓰므로(잘림·늘림 없음) 두께를 확보하려면 책 자체가 커야 한다 → 위 여백도 줄여 책에 줬다.
  * 바꾸면 spineImage.SHELF_BOOK_PX · BookSpine.SPAN_MAX_PX · Bookshelf.SHELF_ROW_H 도 같이.
  */
-export const SHELF_BOOK_AREA_H = 224;
+export const SHELF_BOOK_AREA_H = 252;
 
 export const EditorialShelf = ({ children, label, bookAreaH = SHELF_BOOK_AREA_H }: EditorialShelfProps) => (
   <div>
@@ -35,7 +36,7 @@ export const EditorialShelf = ({ children, label, bookAreaH = SHELF_BOOK_AREA_H 
       )}
 
       {/* 책이 서는 자리 — 아래 정렬(flex-end)이라 책마다 높이가 달라도 바닥이 맞는다 */}
-      <div className="flex items-end gap-1.5 pt-6" style={{ height: bookAreaH }}>{children}</div>
+      <div className="flex items-end gap-1.5 pt-3" style={{ height: bookAreaH }}>{children}</div>
     </div>
 
     {/* 나뭇결 선반 — 칸과 칸을 나누는 가로 판. 아래로 은은한 그림자를 드리운다 */}
