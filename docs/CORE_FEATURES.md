@@ -233,6 +233,7 @@
 | ✅ 해결 | notify_on_new_message `::uuid` 무방비 캐스트 | 20260802000004 `safe_uuid()`로 교체(notify_pending_requests 포함) |
 | ✅ 해결 | profiles gender/age·telegram_chat_id 프라이버시 | 20260802000005/6 `profiles_public` 뷰(_public 게이트) + RPC + base 컬럼 회수 |
 | ✅ 해결 | 이용약관 지역(KR) vs 코드(SG) | TermsPage 4조·12조 싱가포르로 수정(2026-08-02) |
+| 🐛 **긴급** | **알라딘 OpenAPI 2026-10-30 종료** — `aladin-search`가 `aladin_error`(2026-12-17 실측). 검색은 구글북스 폴백으로 동작하지만 한국 책 품질↓, **새 책은 사진 책등 없음** | 대체 검색 출처(카카오/네이버/국중도) 결정 필요 |
 | ⚠️ 리스크 | 사진 책등 `spineflip`은 알라딘 비공식 경로 | 막히면 CSS 책등으로 자동 폴백(기능 손상 없음, 모양만 복귀) |
 | 🧩 잔여 | LibraryPage/BorrowedBooksTab 프리뷰·`signInWithGoogle` 등 데드코드 | 정리 대상(진행 예정) |
 
