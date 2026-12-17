@@ -55,7 +55,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { BookMode } from '@/lib/bookMode';
-import { useSpineDimsVersion } from '@/lib/spineImage';
+import { useSpineDimsVersion, SPINE_PHOTO_ONLY, spinePhotoFor, probeSpine, spineUrlFrom } from '@/lib/spineImage';
 
 type ShelfBook = Book & {
   _isBorrowed?: boolean;
@@ -550,6 +550,12 @@ export const Bookshelf = ({
   // Dynamic shelf groups — books fill shelves continuously within each section
   // 사진 책등 치수가 새로 잡히면 칸 나누기를 다시 한다(두께가 실제 책 두께로 바뀜)
   const spineDimsVersion = useSpineDimsVersion();
+  // 🧪 SPINE_PHOTO_ONLY 모드에선 숨긴 책은 BookSpine이 안 그려져 측정이 안 되므로 여기서 직접 잰다
+  useEffect(() => {
+    if (!SPINE_PHOTO_ONLY) return;
+    [...dealBooks, ...dedupedMixedBooks].forEach((b) => probeSpine(spineUrlFrom(b.cover)));
+  }, [dealBooks, dedupedMixedBooks]);
+
   const shelfGroups = useMemo((): ShelfGroup[] => {
     const groups: ShelfGroup[] = [];
 
@@ -559,7 +565,9 @@ export const Bookshelf = ({
      * 어떤 칸은 넘친다(실제로 칸 절반이 비어 보였다).
      */
     const GAP = 6;
-    const addSection = (books: ShelfBook[], firstLabel?: string) => {
+    const addSection = (allBooks: ShelfBook[], firstLabel?: string) => {
+      // 🧪 개발 서버 전용: 책등 사진이 있는 책만(SPINE_PHOTO_ONLY). 배포 빌드에선 항상 전체.
+      const books = SPINE_PHOTO_ONLY ? allBooks.filter((b) => !!spinePhotoFor(b.cover)) : allBooks;
       let used = 0;
       books.forEach((book, i) => {
         const w = spineWidthForBook(book);
@@ -631,11 +639,11 @@ export const Bookshelf = ({
    * 몇 칸이 필요한지는 폰마다 다르므로 **남은 높이를 재서** 계산한다.
    * 3칸 같은 고정값을 쓰면 큰 폰에서는 남고 작은 폰에서는 넘친다.
    */
-  const SHELF_ROW_H = 207; // EditorialShelf 한 칸: 뒷판 여백 10 + 책 자리 184 + 선반 판 13
+  const SHELF_ROW_H = 247; // EditorialShelf 한 칸: 뒷판 여백 10 + 책 자리 224 + 선반 판 13
   const SHELF_CHROME = 23; // 한 칸에서 책 자리를 뺀 나머지(뒷판 여백 + 선반 판)
   const [shelfFillRows, setShelfFillRows] = useState(3);
   /** 빈 칸 하나의 책 자리 높이 — 남는 높이를 칸 수로 나눠 아래에 빈 배경이 안 남게 한다 */
-  const [shelfFillRowH, setShelfFillRowH] = useState(184);
+  const [shelfFillRowH, setShelfFillRowH] = useState(224);
   const shelfFrameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (viewMode === 'map') return;
@@ -666,7 +674,7 @@ export const Bookshelf = ({
       setShelfFillRows(rows);
       // 남는 자투리는 칸들이 나눠 가진다 — 안 그러면 서가 아래에 빈 배경이 남아
       // "채워진 책장"이 아니라 "잘린 책장"으로 보인다.
-      // rows는 avail을 207로 나눈 몫이라 floor(avail/rows) ≥ 207, 즉 rowH ≥ 184가 보장된다.
+      // rows는 avail을 247로 나눈 몫이라 floor(avail/rows) ≥ 247, 즉 rowH ≥ 224가 보장된다.
       setShelfFillRowH(Math.floor(avail / rows) - SHELF_CHROME);
     };
     // 프레임은 로딩 중에는 렌더되지 않는다 → 첫 실행에서 ref가 null이면 조용히 빠진다.

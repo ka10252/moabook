@@ -5,7 +5,7 @@ import { Book } from '@/types/book';
 import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
 import {
-  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion, getCoverTone,
+  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine,
 } from '@/lib/spineImage';
 
 interface BookSpineProps {
@@ -99,7 +99,7 @@ const heightFromTitle = (title: string) => {
  *   1. 100% 책등의 글자 영역을 160×0.92=147 로 어림했다 → 실제는 **145px**
  *   2. **공백을 반각(0.55칸)으로 셌다** → 세로쓰기에서 공백은 0.30칸뿐이다.
  */
-const SPAN_MAX_PX = 145;      // heightPct=100 일 때 글자가 들어가는 세로 길이 (측정값)
+const SPAN_MAX_PX = 181;      // heightPct=100 일 때 글자가 들어가는 세로 길이 (책 160px일 때 측정값 145 → 200px로 비례, audit:spine 재확인)
 const LINE_RESERVE = 20;      // 위아래 장식 선이 차지하는 몫 — 글자가 선에 닿지 않게
 const SAFETY_PX = 3;
 
@@ -205,15 +205,7 @@ export const BookSpine = ({
     };
   }, [coverUrl, tone]);
   useEffect(() => {
-    if (!needsProbe || !spineUrl) return;
-    const img = new Image();
-    img.onload = () =>
-      recordSpineDims(spineUrl, img.naturalWidth > 0 && img.naturalHeight > 0
-        ? { w: img.naturalWidth, h: img.naturalHeight }
-        : null);
-    img.onerror = () => recordSpineDims(spineUrl, null);
-    img.src = spineUrl;
-    return () => { img.onload = null; img.onerror = null; };
+    if (needsProbe) probeSpine(spineUrl);
   }, [needsProbe, spineUrl]);
   // 책등 색은 **표지에서 뽑은 색상(H)** 으로 만든다. 채도·명도는 우리가 정한 사다리에서 —
   // 표지색을 통째로 쓰면 탁한 표지가 탁한 책등이 되고, 밝은 표지에서는 제목이 사라진다.
@@ -287,8 +279,13 @@ export const BookSpine = ({
             draggable={false}
             decoding="async"
             title={book.title}
-            className="absolute inset-0 w-full h-full select-none"
-            style={{ objectFit: 'fill' }}
+            className="absolute left-0 w-full select-none max-w-none"
+            // 얇은 책은 넓힌 책등에 맞춰 이미지를 위아래로 조금 더 키워(잘림) 가로 찌그러짐을 줄인다
+            style={{
+              objectFit: 'fill',
+              height: `${photo.imgScaleY * 100}%`,
+              top: `${(-(photo.imgScaleY - 1) / 2) * 100}%`,
+            }}
             // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
             onError={() => recordSpineDims(photo.url, null)}
           />

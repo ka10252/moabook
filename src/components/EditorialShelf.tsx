@@ -5,7 +5,7 @@ interface EditorialShelfProps {
   /** 선반 위 섹션 라벨 (예: "내 서가") — Instrument Serif italic */
   label?: string;
   /**
-   * 책이 서는 자리의 높이(px). 기본 184.
+   * 책이 서는 자리의 높이(px). 기본 SHELF_BOOK_AREA_H(224).
    * 빈 칸으로 화면을 채울 때만 넘긴다 — 남는 높이를 칸들이 나눠 가져
    * 서가 아래에 빈 배경이 남지 않게 한다.
    */
@@ -19,7 +19,14 @@ interface EditorialShelfProps {
  * 여기서는 뒷판(stage) + 나뭇결 선반(plank)만 그려서, 칸을 여러 개 붙이면
  * 하나의 통짜 책꽂이처럼 이어지게 한다. 라이트/다크 테마 모두 대응.
  */
-export const EditorialShelf = ({ children, label, bookAreaH = 184 }: EditorialShelfProps) => (
+/**
+ * 책이 서는 자리 높이(px). 위 여백 pt-6(24)을 빼면 책 최대 높이 200px.
+ * 184(책 160px)였는데 폰에서 책등 글자가 안 읽혀 키웠다(2026-12-17).
+ * 바꾸면 spineImage.SHELF_BOOK_PX · BookSpine.SPAN_MAX_PX · Bookshelf.SHELF_ROW_H 도 같이.
+ */
+export const SHELF_BOOK_AREA_H = 224;
+
+export const EditorialShelf = ({ children, label, bookAreaH = SHELF_BOOK_AREA_H }: EditorialShelfProps) => (
   <div>
     {/* 뒷판 — 옅은 우드 그라데이션 (모서리 없음) */}
     <div className="px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">

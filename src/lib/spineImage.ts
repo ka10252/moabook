@@ -15,15 +15,25 @@ import { useSyncExternalStore } from 'react';
 
 export type SpineDims = { w: number; h: number };
 
-/** 책이 서는 자리 높이(px) — EditorialShelf bookAreaH(184) - pt-6(24). 서가 배치 계산의 기준. */
-export const SHELF_BOOK_PX = 160;
+/** 책이 서는 자리 높이(px) — EditorialShelf SHELF_BOOK_AREA_H(224) - pt-6(24). 서가 배치 계산의 기준. */
+export const SHELF_BOOK_PX = 200;
 
 /** 이 높이(이미지 px)를 서가 100% 높이로 본다. 알라딘 책등은 대략 650~860px. */
 const REF_IMAGE_H = 860;
 const MIN_HEIGHT_PCT = 72;
-/** 너무 얇은 책(시집 등)도 손가락으로 누를 수 있게 최소 두께를 둔다. */
-const MIN_WIDTH_PX = 14;
+/**
+ * 두께 = 실제 두께 비율(w/h) × THICKNESS_PX — **모든 책에 같은 배율**.
+ * 실제 비율 그대로(높이 200px 기준)면 얇은 책은 6~13px 라 폰에서 아무것도 안 읽힌다.
+ * 그렇다고 범위를 압축하면 두께 차이가 사라진다(미국주식 처음공부 0.102 vs 데이터 문해력 0.065
+ * 가 44 vs 36px 로 비슷해 보였다 — 2026-12-17 피드백). 그래서 같은 배율로 키워 **차이 비율을 유지**하고,
+ * 너무 얇은 책만 최소 두께로 받친다.
+ *   0.065 → 28px,  0.102 → 44px,  0.13 → 56px,  0.05 이하 → 24px(최소)
+ */
+const THICKNESS_PX = 430;
+const MIN_WIDTH_PX = 24;
 const MAX_WIDTH_PX = 60;
+/** 넓힌 만큼 이미지를 키운다 — 가로로만 늘리면 찌그러지니 이 배율까지는 고르게 키우고(위아래 조금 잘림) 나머지만 가로로 늘린다. */
+const MAX_UNIFORM_SCALE = 1.35;
 
 export const spineUrlFrom = (cover?: string | null): string | null => {
   if (!cover || !cover.includes('image.aladin.co.kr/product/')) return null;
@@ -97,13 +107,18 @@ export interface SpinePhotoMetrics {
   url: string;
   heightPct: number;
   widthPx: number;
+  /** 이미지 높이 배율(≥1) — 1보다 크면 위아래가 조금 잘린다 */
+  imgScaleY: number;
 }
 
 export const spinePhotoMetrics = (url: string, d: SpineDims): SpinePhotoMetrics => {
   const heightPct = Math.round(Math.min(100, Math.max(MIN_HEIGHT_PCT, (d.h / REF_IMAGE_H) * 100)));
   const heightPx = (SHELF_BOOK_PX * heightPct) / 100;
-  const widthPx = Math.round(Math.min(MAX_WIDTH_PX, Math.max(MIN_WIDTH_PX, (heightPx * d.w) / d.h)));
-  return { url, heightPct, widthPx };
+  const ratio = d.w / d.h;
+  const widthPx = Math.round(Math.min(MAX_WIDTH_PX, Math.max(MIN_WIDTH_PX, ratio * THICKNESS_PX)));
+  const naturalW = heightPx * ratio;
+  const imgScaleY = Math.min(MAX_UNIFORM_SCALE, Math.max(1, widthPx / naturalW));
+  return { url, heightPct, widthPx, imgScaleY };
 };
 
 /** 사진 책등을 쓸 수 있으면 그 치수, 아니면 null(아직 모르거나 없음). */
@@ -188,3 +203,34 @@ export const getCoverTone = (url: string): CoverTone | null | undefined => {
   }
   return undefined;
 };
+
+/* ── 책등 사진 측정 (BookSpine·서가 공용) ── */
+const probing = new Set<string>();
+/** 아직 모르는 책등 이미지를 재서 캐시에 넣는다. 중복 호출 안전. */
+export const probeSpine = (url: string | null) => {
+  if (!url || cache.has(url) || probing.has(url) || typeof Image === 'undefined') return;
+  probing.add(url);
+  const img = new Image();
+  img.onload = () => {
+    probing.delete(url);
+    recordSpineDims(url, img.naturalWidth > 0 && img.naturalHeight > 0
+      ? { w: img.naturalWidth, h: img.naturalHeight }
+      : null);
+  };
+  img.onerror = () => { probing.delete(url); recordSpineDims(url, null); };
+  img.src = url;
+};
+
+/**
+ * 🧪 개발 서버 전용 — 책등 사진이 있는 책만 서가에 보여준다(사진 책등 확인용).
+ * `npm run dev`에서만 켜지고 배포 빌드에서는 항상 꺼진다.
+ * 끄려면 주소 뒤에 `?spineOnly=0`, 다시 켜려면 `?spineOnly=1` (탭을 닫을 때까지 유지).
+ */
+export const SPINE_PHOTO_ONLY: boolean = (() => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return false;
+  try {
+    const q = new URLSearchParams(window.location.search).get('spineOnly');
+    if (q === '0' || q === '1') sessionStorage.setItem('moa_spine_only', q);
+    return (sessionStorage.getItem('moa_spine_only') ?? '1') === '1';
+  } catch { return false; }
+})();
