@@ -25,7 +25,8 @@ export const BookCover = ({ book, onClick, isRented = false, isLent = false, isB
       <div className="absolute -bottom-3 left-2 right-2 h-4 bg-black/20 blur-md rounded-full" />
       
       {/* Book cover */}
-      <div className="relative aspect-[2/3] rounded-lg overflow-hidden shadow-hip-lg">
+      {/* 실제 책처럼 모서리는 거의 각지게(예전 rounded-lg 8px → 3px) */}
+      <div className="relative aspect-[2/3] rounded-[3px] overflow-hidden shadow-hip-lg">
         {hasValidCover ? (
           <img
             src={book.cover}

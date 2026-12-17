@@ -11,10 +11,12 @@ export default defineConfig({
       overlay: false,
     },
   },
-  // maplibre-gl 은 웹워커를 쓰는데 Vite 의존성 최적화가 그 워커 파일을 못 잡아
-  // 지도가 초기화되지 않았다(dev). 사전번들에서 제외하면 ESM 그대로 로드돼 워커가 정상 동작한다.
+  // maplibre-gl 은 아래 alias 로 CSP 빌드(UMD, 워커는 public/ 외부 파일)를 쓴다.
+  // UMD 는 사전번들(esbuild)을 거쳐야 ESM default export 가 생긴다 — 예전처럼 exclude 하면
+  // dev 에서 "does not provide an export named 'default'" 로 지도뷰가 통째로 죽는다(2026-12-17).
+  // (exclude 는 v6 ESM 모듈 워커 시절 대응이었고, CSP 빌드+외부 워커로 바꾸며 필요 없어졌다)
   optimizeDeps: {
-    exclude: ["maplibre-gl"],
+    include: ["maplibre-gl", "@maplibre/maplibre-gl-leaflet"],
   },
   plugins: [
     react(),
