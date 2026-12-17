@@ -7,7 +7,7 @@ import { useFavoriteAreas } from '@/hooks/useFavoriteAreas';
 import { useBookCommunityVisibility } from '@/hooks/useBookCommunityVisibility';
 import { CoverShelf } from './CoverShelf';
 import { GENRES, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
-import { BookSpine, spineWidthFor } from './BookSpine';
+import { BookSpine, spineWidthForBook } from './BookSpine';
 import { BookDetailWithActions } from './BookDetailWithActions';
 import { EditBookModal } from './library/EditBookModal';
 import { LikedBooksPopup } from './LikedBooksPopup';
@@ -55,6 +55,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { BookMode } from '@/lib/bookMode';
+import { useSpineDimsVersion } from '@/lib/spineImage';
 
 type ShelfBook = Book & {
   _isBorrowed?: boolean;
@@ -547,6 +548,8 @@ export const Bookshelf = ({
     selectedGenres.length > 0 || selectedStations.length > 0 || selectedDistricts.length > 0;
 
   // Dynamic shelf groups — books fill shelves continuously within each section
+  // 사진 책등 치수가 새로 잡히면 칸 나누기를 다시 한다(두께가 실제 책 두께로 바뀜)
+  const spineDimsVersion = useSpineDimsVersion();
   const shelfGroups = useMemo((): ShelfGroup[] => {
     const groups: ShelfGroup[] = [];
 
@@ -559,7 +562,7 @@ export const Bookshelf = ({
     const addSection = (books: ShelfBook[], firstLabel?: string) => {
       let used = 0;
       books.forEach((book, i) => {
-        const w = spineWidthFor(book.title || '');
+        const w = spineWidthForBook(book);
         const isFirst = i === 0;
         if (isFirst || used + w + GAP > shelfWidthPx) {
           groups.push({ label: isFirst ? firstLabel : undefined, books: [] });
@@ -587,7 +590,7 @@ export const Bookshelf = ({
     }
 
     return groups;
-  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn]);
+  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn, spineDimsVersion]);
 
   const totalRealBooks = dealBooks.length + dedupedMixedBooks.length;
   // 배너 자체는 없앴지만(설명문이 첫 화면에 먼저 보이는 게 거슬렸다) 이 조건은

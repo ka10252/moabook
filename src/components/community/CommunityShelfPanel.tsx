@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Loader2, Library, LayoutGrid, Map as MapIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { BookCover } from '@/components/BookCover';
-import { BookSpine, spineWidthFor } from '@/components/BookSpine';
+import { BookSpine, spineWidthForBook } from '@/components/BookSpine';
 import { EditorialShelf } from '@/components/EditorialShelf';
 import { CoverShelf } from '@/components/CoverShelf';
 import { BookMapView } from '@/components/BookMapView';
 import { transformDbBook, type Book } from '@/types/book';
 import { cn } from '@/lib/utils';
+import { useSpineDimsVersion } from '@/lib/spineImage';
 
 interface Props {
   communityId: string;
@@ -115,19 +116,21 @@ export const CommunityShelfPanel = ({ communityId, communityName, onBack, onBook
   };
 
   // 책등뷰 줄 나누기 — 폭으로 채운다(EditorialShelf: px-3=24, gap-1.5=6).
+  // 사진 책등 치수가 새로 잡히면 칸 나누기를 다시 한다(두께가 실제 책 두께로 바뀜)
+  const spineDimsVersion = useSpineDimsVersion();
   const spineRows = useMemo(() => {
     const GAP = 6;
     const usable = shelfWidthPx - 24;
     const rows: Book[][] = [];
     let used = 0;
     books.forEach((book, i) => {
-      const w = spineWidthFor(book.title || '');
+      const w = spineWidthForBook(book);
       if (i === 0 || used + w + GAP > usable) { rows.push([]); used = 0; }
       rows[rows.length - 1].push(book);
       used += w + GAP;
     });
     return rows;
-  }, [books, shelfWidthPx]);
+  }, [books, shelfWidthPx, spineDimsVersion]);
 
   const VIEWS: { id: ShelfView; icon: typeof Library; label: string }[] = [
     { id: 'spine', icon: Library, label: '책등으로 보기' },

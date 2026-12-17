@@ -171,6 +171,8 @@
 - **무엇**: `Bookshelf`(스파인 뷰, 메인). 범위(전체/내책/커뮤니티), 상태칩, 지역/정렬 필터, 검색, 중복 제거, 대여중 뒤로, 좋아요 위로.
 - **데이터 흐름**: `useBooks({})`가 sold 제외 전량 + owner/community 조인, `books` realtime로 300ms 디바운스 refetch.
 - **불변식**: sold 책은 서가에서 제외. 비공개 책은 커뮤니티 멤버에게만(RLS `is_community_member`).
+- **사진 책등** (`src/lib/spineImage.ts`, `BookSpine`): 표지가 알라딘 이미지면 `cover*/<ID>_N.jpg → spineflip/<ID>_d.jpg`로 실제 책등 스캔을 그린다. 가로/세로 비율 = 실제 두께/높이(두께는 페이지 수에 비례) → 두께 `160px×높이% × w/h`(14~60px), 높이 `h/860`(72~100%). 처음 보는 책은 CSS 책등으로 그리고 `new Image()`로 재서 치수를 메모리+localStorage(`moabook.spineDims.v1`)에 캐시, 404는 `null`로 기억해 다시 요청 안 함. 서가 칸 나누기(`Bookshelf`·`CommunityShelfPanel`)는 `spineWidthForBook` + `useSpineDimsVersion()` 의존성으로 치수가 잡히면 재배치.
+  - **불변식**: 사진 책등이 없거나(약 40~50%) 로드 실패하면 **항상 CSS 책등 폴백**. 리본·이름칩·대여중 흐림·×N 배지는 사진 위에도 그대로. `spineflip`은 **알라딘 비공식 경로**라 막힐 수 있다(폴백이 있으니 깨지진 않음). Storage로 복사 저장하지 않는다(저작권·약관).
 - **주의**: `LibraryPage`/`BorrowedBooksTab`은 `/library` 프리뷰로만 접근 가능(🧩 정식 미도입). `BookCover`는 `MemberProfileModal`에서만 사용.
 
 ## 10. 책 상세 · 좋아요 · 위시리스트 · 대기열  ✅
@@ -228,6 +230,7 @@
 | ✅ 해결 | notify_on_new_message `::uuid` 무방비 캐스트 | 20260802000004 `safe_uuid()`로 교체(notify_pending_requests 포함) |
 | ✅ 해결 | profiles gender/age·telegram_chat_id 프라이버시 | 20260802000005/6 `profiles_public` 뷰(_public 게이트) + RPC + base 컬럼 회수 |
 | ✅ 해결 | 이용약관 지역(KR) vs 코드(SG) | TermsPage 4조·12조 싱가포르로 수정(2026-08-02) |
+| ⚠️ 리스크 | 사진 책등 `spineflip`은 알라딘 비공식 경로 | 막히면 CSS 책등으로 자동 폴백(기능 손상 없음, 모양만 복귀) |
 | 🧩 잔여 | LibraryPage/BorrowedBooksTab 프리뷰·`signInWithGoogle` 등 데드코드 | 정리 대상(진행 예정) |
 
 ---

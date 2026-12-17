@@ -1,9 +1,12 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { differenceInCalendarDays } from 'date-fns';
 import { Book } from '@/types/book';
 import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
+import {
+  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion,
+} from '@/lib/spineImage';
 
 interface BookSpineProps {
   book: Book;
@@ -136,6 +139,13 @@ export interface SpineMetrics {
 /** 이 제목의 책등이 차지할 두께(px). 서가가 한 칸에 몇 권을 넣을지 계산할 때 쓴다. */
 export const spineWidthFor = (title: string) => widthFor(fontFor(unitsOf(cleanBookTitle(title || ''))));
 
+/**
+ * 서가 배치용 두께. 사진 책등을 이미 잰 책은 그 실제 두께(= 페이지 수에 비례),
+ * 아니면 제목 기반 CSS 책등 두께. 호출하는 쪽 useMemo 의존성에 useSpineDimsVersion()을 넣을 것.
+ */
+export const spineWidthForBook = (book: Pick<Book, 'title' | 'cover'>) =>
+  spinePhotoFor(book.cover)?.widthPx ?? spineWidthFor(book.title || '');
+
 const fitTitle = (title: string): SpineMetrics => {
   const t = title || '';
   const u = unitsOf(t);
@@ -171,6 +181,24 @@ export const BookSpine = ({
   duplicateCount,
 }: BookSpineProps) => {
   const [isHovered, setIsHovered] = useState(false);
+  // ── 사진 책등 (알라딘 spineflip) ──
+  // 치수를 아직 모르는 책은 일단 CSS 책등으로 그리고 뒤에서 이미지를 재 본다.
+  // 있으면 사진으로 바뀌고(다음부터는 캐시로 바로), 404면 CSS 책등에 머문다.
+  useSpineDimsVersion();
+  const spineUrl = spineUrlFrom(book.cover);
+  const photo = spinePhotoFor(book.cover);
+  const needsProbe = !!spineUrl && getSpineDims(spineUrl) === undefined;
+  useEffect(() => {
+    if (!needsProbe || !spineUrl) return;
+    const img = new Image();
+    img.onload = () =>
+      recordSpineDims(spineUrl, img.naturalWidth > 0 && img.naturalHeight > 0
+        ? { w: img.naturalWidth, h: img.naturalHeight }
+        : null);
+    img.onerror = () => recordSpineDims(spineUrl, null);
+    img.src = spineUrl;
+    return () => { img.onload = null; img.onerror = null; };
+  }, [needsProbe, spineUrl]);
   // 책등 색은 **표지에서 뽑은 색상(H)** 으로 만든다. 채도·명도는 우리가 정한 사다리에서 —
   // 표지색을 통째로 쓰면 탁한 표지가 탁한 책등이 되고, 밝은 표지에서는 제목이 사라진다.
   const color = useMemo(
@@ -202,13 +230,15 @@ export const BookSpine = ({
       onClick={onClick}
       title={unavailable ? `${book.title} — 대여중` : undefined}
       style={{
-        height: `${heightPct}%`,
-        width: `${width}px`,
-        background: color.bg,
+        height: `${photo ? photo.heightPct : heightPct}%`,
+        width: `${photo ? photo.widthPx : width}px`,
+        background: photo ? '#d9d4ca' : color.bg,
         // 책은 바닥에 붙어 서 있다 — 위쪽만 둥글다
         borderRadius: '2px 2px 0 0',
         // 파스텔 책등에는 짙은 그림자가 때를 탄 것처럼 보인다 — 옅게, 하이라이트는 세게.
-        boxShadow: 'inset -3px 0 5px rgba(0,0,0,.14), inset 2px 0 2px rgba(255,255,255,.22)',
+        boxShadow: photo
+          ? '0 1px 2px rgba(0,0,0,.18)'
+          : 'inset -3px 0 5px rgba(0,0,0,.14), inset 2px 0 2px rgba(255,255,255,.22)',
         outline: isLent ? '1px dashed #A89E88' : undefined,
         outlineOffset: isLent ? -2 : undefined,
         // 남이 빌려간 책 = 지금 빌릴 수 없음. 비활성으로 낮춰 보여준다(제목은 계속 읽힌다).
@@ -229,6 +259,31 @@ export const BookSpine = ({
         />
       )}
 
+      {photo ? (
+        <>
+          <img
+            src={photo.url}
+            alt=""
+            draggable={false}
+            decoding="async"
+            title={book.title}
+            className="absolute inset-0 w-full h-full select-none"
+            style={{ objectFit: 'fill' }}
+            // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
+            onError={() => recordSpineDims(photo.url, null)}
+          />
+          {/* 둥근 책등 느낌 — 좌우 가장자리에 옅은 음영 */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 z-[1] pointer-events-none"
+            style={{
+              background:
+                'linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(255,255,255,.10) 18%, rgba(255,255,255,0) 45%, rgba(0,0,0,.06) 80%, rgba(0,0,0,.24) 100%)',
+            }}
+          />
+        </>
+      ) : (
+      <>
       {/* 종이 결 — 색만 바꾸면 '예쁜 납작한 사각형'이 된다. 아주 옅은 세로 결로 재질을 준다. */}
       <span
         aria-hidden="true"
@@ -287,6 +342,8 @@ export const BookSpine = ({
           )
         )}
       </span>
+      </>
+      )}
 
       {/* ── Ribbon bookmark ───────────────────────────────────── */}
       {hasBookmark && (
