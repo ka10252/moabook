@@ -42,6 +42,22 @@ let version = 0;
 const listeners = new Set<() => void>();
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 
+/**
+ * 변경 알림은 **모아서 한 번에** 보낸다.
+ * 책등·표지 톤이 수십 권 연달아 잡히는데, 매번 알리면 서가가 그때마다 칸을 다시 나누고
+ * → 칸 수가 바뀌어 높이 측정 effect가 setState → 또 렌더… 가 겹쳐
+ * 데스크톱에서 'Maximum update depth exceeded'로 화면이 죽었다(2026-12-17).
+ */
+let notifyTimer: ReturnType<typeof setTimeout> | null = null;
+const bump = () => {
+  if (notifyTimer) return;
+  notifyTimer = setTimeout(() => {
+    notifyTimer = null;
+    version++;
+    listeners.forEach((l) => l());
+  }, 150);
+};
+
 try {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
   if (raw) {
@@ -65,8 +81,7 @@ const persist = () => {
 export const recordSpineDims = (url: string, dims: SpineDims | null) => {
   if (cache.has(url) && JSON.stringify(cache.get(url)) === JSON.stringify(dims)) return;
   cache.set(url, dims);
-  version++;
-  listeners.forEach((l) => l());
+  bump();
   persist();
 };
 
@@ -148,8 +163,7 @@ export const getCoverTone = (url: string): CoverTone | null | undefined => {
     const done = (t: CoverTone | null) => {
       toneInflight.delete(url);
       toneCache.set(url, t);
-      version++;
-      listeners.forEach((l) => l());
+      bump();
       persistTone();
     };
     img.onload = () => {
