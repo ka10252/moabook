@@ -97,3 +97,80 @@ export const spinePhotoFor = (cover?: string | null): SpinePhotoMetrics | null =
   const d = getSpineDims(url);
   return url && d ? spinePhotoMetrics(url, d) : null;
 };
+
+/* ── 표지 기반 책등 (사진 책등이 없을 때) ───────────────────────────
+ * 표지 이미지의 가운데 띠를 책등 배경으로 쓰고, 표지의 평균 톤을 얇게 덮어 제목을 읽히게 한다.
+ * 톤은 캔버스로 표지 가운데 세로 띠를 평균 내 얻는다(표지 호스트들은 CORS 허용).
+ * 실패(오염된 캔버스 등)하면 null → 중간 톤 스크림 + 크림 글씨로 그린다. */
+
+export type CoverTone = { r: number; g: number; b: number; l: number };
+
+const TONE_KEY = 'moabook.coverTone.v1';
+const toneCache = new Map<string, CoverTone | null>();
+const toneInflight = new Set<string>();
+
+try {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(TONE_KEY) : null;
+  if (raw) {
+    const obj = JSON.parse(raw) as Record<string, [number, number, number] | 0>;
+    for (const [k, v] of Object.entries(obj)) toneCache.set(k, v ? toneOf(v[0], v[1], v[2]) : null);
+  }
+} catch { /* 무시 */ }
+
+function toneOf(r: number, g: number, b: number): CoverTone {
+  // 상대 휘도(sRGB 근사) — 글자색 선택용
+  const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  return { r, g, b, l };
+}
+
+let tonePersistTimer: ReturnType<typeof setTimeout> | null = null;
+const persistTone = () => {
+  if (tonePersistTimer) return;
+  tonePersistTimer = setTimeout(() => {
+    tonePersistTimer = null;
+    try {
+      const obj: Record<string, [number, number, number] | 0> = {};
+      toneCache.forEach((v, k) => { obj[k] = v ? [v.r, v.g, v.b] : 0; });
+      localStorage.setItem(TONE_KEY, JSON.stringify(obj));
+    } catch { /* 무시 */ }
+  }, 500);
+};
+
+/** undefined = 아직 모름(측정 시작), null = 못 잼 */
+export const getCoverTone = (url: string): CoverTone | null | undefined => {
+  if (toneCache.has(url)) return toneCache.get(url);
+  // CORS 를 허용하지 않는 호스트(구글북스 등)는 캔버스로 못 읽는다 — 콘솔 에러만 남기므로 시도하지 않는다
+  if (!/image\.aladin\.co\.kr|covers\.openlibrary\.org|\.supabase\.co\//.test(url)) return null;
+  if (!toneInflight.has(url) && typeof document !== 'undefined') {
+    toneInflight.add(url);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const done = (t: CoverTone | null) => {
+      toneInflight.delete(url);
+      toneCache.set(url, t);
+      version++;
+      listeners.forEach((l) => l());
+      persistTone();
+    };
+    img.onload = () => {
+      try {
+        const W = 24, H = 48;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return done(null);
+        // 책등에 보이는 건 표지의 가운데 띠다 — 그 부분만 평균 낸다
+        const sx = img.naturalWidth * 0.38, sw = img.naturalWidth * 0.24;
+        ctx.drawImage(img, sx, 0, sw, img.naturalHeight, 0, 0, W, H);
+        const { data } = ctx.getImageData(0, 0, W, H);
+        let r = 0, g = 0, b = 0;
+        const n = data.length / 4;
+        for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; }
+        done(toneOf(Math.round(r / n), Math.round(g / n), Math.round(b / n)));
+      } catch { done(null); }
+    };
+    img.onerror = () => done(null);
+    img.src = url;
+  }
+  return undefined;
+};

@@ -172,6 +172,8 @@
 - **데이터 흐름**: `useBooks({})`가 sold 제외 전량 + owner/community 조인, `books` realtime로 300ms 디바운스 refetch.
 - **불변식**: sold 책은 서가에서 제외. 비공개 책은 커뮤니티 멤버에게만(RLS `is_community_member`).
 - **사진 책등** (`src/lib/spineImage.ts`, `BookSpine`): 표지가 알라딘 이미지면 `cover*/<ID>_N.jpg → spineflip/<ID>_d.jpg`로 실제 책등 스캔을 그린다. 가로/세로 비율 = 실제 두께/높이(두께는 페이지 수에 비례) → 두께 `160px×높이% × w/h`(14~60px), 높이 `h/860`(72~100%). 처음 보는 책은 CSS 책등으로 그리고 `new Image()`로 재서 치수를 메모리+localStorage(`moabook.spineDims.v1`)에 캐시, 404는 `null`로 기억해 다시 요청 안 함. 서가 칸 나누기(`Bookshelf`·`CommunityShelfPanel`)는 `spineWidthForBook` + `useSpineDimsVersion()` 의존성으로 치수가 잡히면 재배치.
+  - **표지 기반 책등**(사진 책등 없음 + 표지 있음): 배경 = 표지 가운데 띠(`center/cover`) + 표지 가운데 세로 띠 평균색 스크림(캔버스 샘플, `moabook.coverTone.v1` 캐시) + 밝기에 따라 크림/먹색 제목. CORS 없는 호스트(구글북스)는 샘플링 생략 → 중간톤 스크림. 표지도 없으면 기존 팔레트 책등.
+  - **사진 책등이 없는 이유(2026-12-17 실측, 공개 95권)**: 알라딘 표지 68권 중 54권 있음/14권 404 — 알라딘이 **상품(판본)별로** 책등을 스캔해서, 구판·특별판·초판본 등 특정 판본은 없다(예: 총 균 쇠 12307/56 판은 없고 다른 판은 있음). 나머지 27권은 표지가 알라딘이 아님(사용자 사진 11·오픈라이브러리 11·구글북스 2·없음 3) → 책등 소스 자체가 없다.
   - **불변식**: 사진 책등이 없거나(약 40~50%) 로드 실패하면 **항상 CSS 책등 폴백**. 리본·이름칩·대여중 흐림·×N 배지는 사진 위에도 그대로. `spineflip`은 **알라딘 비공식 경로**라 막힐 수 있다(폴백이 있으니 깨지진 않음). Storage로 복사 저장하지 않는다(저작권·약관).
 - **주의**: `LibraryPage`/`BorrowedBooksTab`은 `/library` 프리뷰로만 접근 가능(🧩 정식 미도입). `BookCover`는 `MemberProfileModal`에서만 사용.
 

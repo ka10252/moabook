@@ -5,7 +5,7 @@ import { Book } from '@/types/book';
 import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
 import {
-  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion,
+  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion, getCoverTone,
 } from '@/lib/spineImage';
 
 interface BookSpineProps {
@@ -188,6 +188,22 @@ export const BookSpine = ({
   const spineUrl = spineUrlFrom(book.cover);
   const photo = spinePhotoFor(book.cover);
   const needsProbe = !!spineUrl && getSpineDims(spineUrl) === undefined;
+  // 사진 책등이 없으면 **표지로 만든 책등** — 표지 가운데 띠 + 표지 평균 톤 스크림.
+  // 표지마저 없으면(직접 등록·사진 없음) 기존 팔레트 책등.
+  const coverUrl = !photo && book.cover ? book.cover.replace(/^http:/, 'https:') : null;
+  const tone = coverUrl ? getCoverTone(coverUrl) : null;
+  const coverStyle = useMemo(() => {
+    if (!coverUrl) return null;
+    const light = !!tone && tone.l > 0.62;
+    return {
+      scrim: tone
+        ? `linear-gradient(90deg, rgba(${tone.r},${tone.g},${tone.b},.78) 0%, rgba(${tone.r},${tone.g},${tone.b},.58) 50%, rgba(${tone.r},${tone.g},${tone.b},.78) 100%)`
+        : 'rgba(58,52,46,.55)',
+      fg: light ? '#2B2620' : '#F7F1E6',
+      shadow: light ? '0 0 3px rgba(255,255,255,.55)' : '0 1px 2px rgba(0,0,0,.45)',
+      line: light ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.45)',
+    };
+  }, [coverUrl, tone]);
   useEffect(() => {
     if (!needsProbe || !spineUrl) return;
     const img = new Image();
@@ -232,7 +248,11 @@ export const BookSpine = ({
       style={{
         height: `${photo ? photo.heightPct : heightPct}%`,
         width: `${photo ? photo.widthPx : width}px`,
-        background: photo ? '#d9d4ca' : color.bg,
+        background: photo
+          ? '#d9d4ca'
+          : coverUrl
+          ? `center / cover no-repeat url("${coverUrl}"), ${color.bg}`
+          : color.bg,
         // 책은 바닥에 붙어 서 있다 — 위쪽만 둥글다
         borderRadius: '2px 2px 0 0',
         // 파스텔 책등에는 짙은 그림자가 때를 탄 것처럼 보인다 — 옅게, 하이라이트는 세게.
@@ -284,6 +304,13 @@ export const BookSpine = ({
         </>
       ) : (
       <>
+      {coverStyle && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 z-[1] pointer-events-none"
+          style={{ background: coverStyle.scrim, backdropFilter: 'blur(1.5px)', WebkitBackdropFilter: 'blur(1.5px)' }}
+        />
+      )}
       {/* 종이 결 — 색만 바꾸면 '예쁜 납작한 사각형'이 된다. 아주 옅은 세로 결로 재질을 준다. */}
       <span
         aria-hidden="true"
@@ -302,7 +329,7 @@ export const BookSpine = ({
           className="absolute z-[2] pointer-events-none"
           style={{
             left: '14%', right: '14%', height: 2.5, borderRadius: 2,
-            background: color.line,
+            background: coverStyle ? coverStyle.line : color.line,
             ...(top ? { top: 9 } : { bottom: 9 }),
           }}
         />
@@ -321,7 +348,8 @@ export const BookSpine = ({
           fontSize: `${font}px`,
           // 굵기는 배포본 그대로 400. 크기만 제목 길이에 따라 달라진다.
           fontWeight: 400,
-          color: color.fg,
+          color: coverStyle ? coverStyle.fg : color.fg,
+          textShadow: coverStyle ? coverStyle.shadow : undefined,
           writingMode: 'vertical-lr',
           whiteSpace: 'nowrap',   // 한 열 고정(2열로 흐르지 않게)
           maxHeight: '92%',

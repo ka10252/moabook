@@ -25,6 +25,8 @@ export class RouteErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: unknown) {
     // 청크 로드 실패는 대개 새 배포 때문 → 1회 자동 새로고침(lazyRetry와 동일 플래그로 루프 방지)
     const msg = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+    // 원인 추적용 — 예전엔 에러가 어디에도 안 남아 '화면을 불러오지 못했어요'만 보였다
+    console.error('[RouteErrorBoundary]', error);
     const isChunkError = /ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script failed/i.test(msg);
     if (isChunkError && !sessionStorage.getItem('moa_chunk_reloaded')) {
       sessionStorage.setItem('moa_chunk_reloaded', '1');
