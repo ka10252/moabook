@@ -6,7 +6,7 @@ import { EditorialShelf } from './EditorialShelf';
 import { useFavoriteAreas } from '@/hooks/useFavoriteAreas';
 import { useBookCommunityVisibility } from '@/hooks/useBookCommunityVisibility';
 import { CoverShelf } from './CoverShelf';
-import { GENRES, GENRE_DOT, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
+import { GENRES, GENRE_DOT, GENRE_EN, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
 import type { ShelfLabelMeta } from '@/components/ShelfLabel';
 import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
 import { FavoriteGenrePrompt } from '@/components/FavoriteGenrePrompt';
@@ -596,7 +596,7 @@ export const Bookshelf = ({
     // 순서: 거래 중인 책 → 관심 장르(고른 순서) → 나머지 장르(GENRES 순, '기타' 맨 끝).
     // 각 장르 안의 순서는 정렬 옵션(최신순 등) 그대로. 내 책만 보기에서도 같은 규칙.
     const genreOf = (b: ShelfBook) => (isGenre(b.genre) ? b.genre : UNKNOWN_GENRE);
-    if (dealBooks.length) addSection(dealBooks, '거래 중인 책', { count: dealBooks.length, dot: '#E46F4E' });
+    if (dealBooks.length) addSection(dealBooks, '거래 중인 책', { count: dealBooks.length, dot: '#E46F4E', en: 'In Hand' });
     const byGenre = new Map<Genre, ShelfBook[]>();
     for (const b of dedupedMixedBooks) {
       const g = genreOf(b);
@@ -606,7 +606,7 @@ export const Bookshelf = ({
     const order: Genre[] = [...favoriteGenres, ...GENRES.filter((g) => !favoriteGenres.includes(g))];
     for (const g of order) {
       const list = byGenre.get(g);
-      if (list?.length) addSection(list, g, { count: list.length, dot: GENRE_DOT[g], fav: favoriteGenres.includes(g) });
+      if (list?.length) addSection(list, g, { count: list.length, dot: GENRE_DOT[g], en: GENRE_EN[g], fav: favoriteGenres.includes(g) });
     }
 
     // 예시 책은 "아직 책이 없는 새 책장"을 덜 휑하게 보이려고 두는 것이다.

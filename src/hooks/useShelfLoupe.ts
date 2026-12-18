@@ -14,8 +14,11 @@ import { useEffect, type RefObject } from 'react';
 const HOLD_MS = 380;
 const MOVE_TOLERANCE = 8;
 const SCALE = 2.4;
-const LENS_W = 230;
-const LENS_H = 170;
+/** 둥근 렌즈(시안 3 '말풍선 렌즈') — 지름 · 손가락에서 렌즈 중심까지 거리 */
+const LENS = 156;
+const LENS_W = LENS;
+const LENS_H = LENS;
+const LIFT = 118;
 
 export function useShelfLoupe(frameRef: RefObject<HTMLElement>, enabled = true) {
   useEffect(() => {
@@ -27,6 +30,7 @@ export function useShelfLoupe(frameRef: RefObject<HTMLElement>, enabled = true) 
     let active = false;
     let lens: HTMLDivElement | null = null;
     let inner: HTMLDivElement | null = null;
+    let tail: HTMLDivElement | null = null;
     let currentRow: HTMLElement | null = null;
     let suppressUntil = 0;
 
@@ -37,18 +41,31 @@ export function useShelfLoupe(frameRef: RefObject<HTMLElement>, enabled = true) 
       if (lens) return;
       lens = document.createElement('div');
       lens.setAttribute('aria-hidden', 'true');
+      // 흰 테두리는 border 대신 box-shadow 로 — border 를 쓰면 렌즈 안 좌표가 4px 밀린다
       Object.assign(lens.style, {
-        position: 'fixed', zIndex: '80', width: `${LENS_W}px`, height: `${LENS_H}px`,
-        borderRadius: '18px', overflow: 'hidden', pointerEvents: 'none',
-        background: '#F3E8D3', border: '2px solid rgba(255,255,255,.9)',
-        boxShadow: '0 12px 32px rgba(40,28,10,.35), 0 2px 6px rgba(0,0,0,.2)',
+        position: 'fixed', zIndex: '81', width: `${LENS_W}px`, height: `${LENS_H}px`,
+        borderRadius: '50%', overflow: 'hidden', pointerEvents: 'none',
+        background: '#F3E8D3',
+        boxShadow: '0 0 0 4px #fff, 0 12px 28px rgba(60,40,10,.3), 0 2px 6px rgba(0,0,0,.18)',
+        transition: 'opacity .12s, transform .12s', opacity: '0', transform: 'scale(.85)',
+      } as CSSStyleDeclaration);
+      // 말풍선 꼬리 — 손가락(확대 중인 자리)을 가리킨다
+      tail = document.createElement('div');
+      tail.setAttribute('aria-hidden', 'true');
+      Object.assign(tail.style, {
+        position: 'fixed', zIndex: '80', width: '18px', height: '18px', background: '#fff',
+        pointerEvents: 'none', boxShadow: '3px 3px 6px rgba(60,40,10,.15)',
         transition: 'opacity .12s', opacity: '0',
       } as CSSStyleDeclaration);
+      document.body.appendChild(tail);
       inner = document.createElement('div');
       Object.assign(inner.style, { position: 'absolute', left: '0', top: '0', transformOrigin: '0 0' });
       lens.appendChild(inner);
       document.body.appendChild(lens);
-      requestAnimationFrame(() => { if (lens) lens.style.opacity = '1'; });
+      requestAnimationFrame(() => {
+        if (lens) { lens.style.opacity = '1'; lens.style.transform = 'scale(1)'; }
+        if (tail) tail.style.opacity = '1';
+      });
     };
 
     const show = (x: number, y: number) => {
@@ -69,11 +86,20 @@ export function useShelfLoupe(frameRef: RefObject<HTMLElement>, enabled = true) 
       const fy = Math.min(Math.max(y - r.top, 0), r.height);
       inner.style.transform =
         `translate(${LENS_W / 2 - fx * SCALE}px, ${LENS_H / 2 - fy * SCALE}px) scale(${SCALE})`;
-      // 렌즈는 손가락 위쪽(가려지지 않게), 화면 밖으로 나가지 않게
+      // 렌즈는 손가락 위쪽(가려지지 않게). 위에 자리가 없으면 아래로. 화면 밖으로 나가지 않게.
+      const above = y - LIFT - LENS_H / 2 >= 8;
+      const cy = above ? y - LIFT : y + LIFT;
       const left = Math.min(Math.max(x - LENS_W / 2, 8), window.innerWidth - LENS_W - 8);
-      const top = y - LENS_H - 36 < 8 ? y + 36 : y - LENS_H - 36;
+      const top = cy - LENS_H / 2;
       lens.style.left = `${left}px`;
       lens.style.top = `${top}px`;
+      if (tail) {
+        // 꼬리는 렌즈 가장자리에서 손가락 쪽으로. 렌즈가 화면 끝에 밀려도 손가락 x를 따라가되 원 안쪽에 머문다.
+        const tx = Math.min(Math.max(x, left + 30), left + LENS_W - 30);
+        tail.style.left = `${tx - 9}px`;
+        tail.style.top = above ? `${top + LENS_H - 12}px` : `${top - 6}px`;
+        tail.style.transform = 'rotate(45deg)';
+      }
     };
 
     const hide = () => {
@@ -83,6 +109,7 @@ export function useShelfLoupe(frameRef: RefObject<HTMLElement>, enabled = true) 
       if (active) suppressUntil = Date.now() + 450;
       active = false;
       if (lens) { lens.remove(); lens = null; inner = null; }
+      if (tail) { tail.remove(); tail = null; }
     };
 
     const onStart = (e: TouchEvent) => {

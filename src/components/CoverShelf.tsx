@@ -21,9 +21,9 @@ interface CoverShelfProps {
  */
 export const CoverShelf = ({ children, label, labelMeta }: CoverShelfProps) => (
   <div>
-    <div className="px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
+    <div className="relative overflow-hidden px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
       {label && <ShelfLabel label={label} meta={labelMeta} />}
-      <div className="grid grid-cols-3 gap-x-3 items-end pt-3 pb-1">{children}</div>
+      <div className="relative z-[1] grid grid-cols-3 gap-x-3 items-end pt-3 pb-1">{children}</div>
     </div>
 
     <div

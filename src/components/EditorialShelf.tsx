@@ -33,11 +33,11 @@ export const SHELF_BOOK_AREA_H = 252;
 export const EditorialShelf = ({ children, label, labelMeta, bookAreaH = SHELF_BOOK_AREA_H }: EditorialShelfProps) => (
   <div>
     {/* 뒷판 — 옅은 우드 그라데이션 (모서리 없음) */}
-    <div className="px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
+    <div className="relative overflow-hidden px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
       {label && <ShelfLabel label={label} meta={labelMeta} />}
 
       {/* 책이 서는 자리 — 아래 정렬(flex-end)이라 책마다 높이가 달라도 바닥이 맞는다 */}
-      <div data-shelf-row className="flex items-end gap-1.5 pt-3" style={{ height: bookAreaH }}>{children}</div>
+      <div data-shelf-row className="relative z-[1] flex items-end gap-1.5 pt-3" style={{ height: bookAreaH }}>{children}</div>
     </div>
 
     {/* 나뭇결 선반 — 칸과 칸을 나누는 가로 판. 아래로 은은한 그림자를 드리운다 */}
