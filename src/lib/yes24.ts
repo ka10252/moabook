@@ -16,6 +16,7 @@ export interface Yes24Info {
   itemId: number;
   isbn13: string | null;
   title: string;
+  publisher: string | null;
   cover: string | null;
   spine: string | null;
   link: string | null;
@@ -26,7 +27,7 @@ export interface Yes24Info {
   h: number | null;
 }
 
-const STORAGE_KEY = 'moabook.yes24.v1';
+const STORAGE_KEY = 'moabook.yes24.v2'; // v2: publisher 추가
 const TTL_MS = 3 * 24 * 3600 * 1000;
 /** 카탈로그 연결이 없던 책은 짧게만 기억한다 — 나중에 연결되면 곧 반영되게 */
 const NULL_TTL_MS = 6 * 3600 * 1000;

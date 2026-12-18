@@ -51,6 +51,7 @@ export interface Info {
   itemId: number;
   isbn13: string | null;
   title: string;
+  publisher: string | null;
   cover: string | null;
   spine: string | null;
   link: string | null;
@@ -67,6 +68,7 @@ const toInfo = (it: Yes24Item): Info => ({
   itemId: it.itemId,
   isbn13: it.isbn13 || null,
   title: it.title,
+  publisher: it.publisher || null,
   cover: https(it.cover),
   spine: https(it.sideCover),
   link: https(it.link),
@@ -112,7 +114,10 @@ async function lookupKeys(keys: string[]) {
     const { data } = await db.from("yes24_cache").select("key, info, fetched_at").in("key", uniq);
     const now = Date.now();
     for (const row of data ?? []) {
-      if (now - new Date(row.fetched_at as string).getTime() < CACHE_TTL_MS) out[row.key as string] = row.info as Info | null;
+      const info = row.info as Info | null;
+      // publisher 가 없는 옛 형식 캐시(2026-12-19 이전)는 다시 받는다
+      const fresh = now - new Date(row.fetched_at as string).getTime() < CACHE_TTL_MS;
+      if (fresh && (info === null || "publisher" in info)) out[row.key as string] = info;
     }
   }
 

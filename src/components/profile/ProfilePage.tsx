@@ -32,6 +32,9 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { GenreChips } from '@/components/GenreChips';
+import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
+import type { Genre } from '@/lib/genre';
 import {
   Select,
   SelectContent,
@@ -186,6 +189,9 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
   const [district, setDistrict] = useState('');
   // 가까운 역. 지도뷰가 이걸로 책을 묶는다. district는 역에서 유도해 같이 저장한다.
   const [station, setStation] = useState('');
+  // 관심 장르 — 편집 중 값(null=아직 안 건드림 → 저장된 값 표시)
+  const favGenres = useFavoriteGenres();
+  const [genreDraft, setGenreDraft] = useState<Genre[] | null>(null);
   const [school, setSchool] = useState<string | null>(null);
   // 학교 이메일 인증 — 별도 팝업(SchoolVerifyModal)으로 분리.
   // 인라인이던 시절, 코드 입력 중 실수로 당겨서 새로고침하면 입력칸이 사라졌다(D).
@@ -380,6 +386,13 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
           return;
         }
         throw error;
+      }
+
+      // 관심 장르는 따로 저장 — 실패해도 프로필 저장은 성공으로 둔다
+      if (genreDraft) {
+        const gErr = await favGenres.save(genreDraft);
+        if (gErr) toast.error('관심 장르는 저장하지 못했어요. 잠시 후 다시 시도해주세요.');
+        setGenreDraft(null);
       }
 
       toast.success('프로필이 저장되었습니다!');
@@ -846,6 +859,15 @@ export const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
                   </p>
                 </div>
               )}
+
+              {/* 관심 장르 — 온보딩에서 고른 값을 여기서 바꾼다. 그 전에 가입한 사람도 여기서 처음 고른다. */}
+              <div className="space-y-2">
+                <Label className="text-[13px] font-bold tracking-wide text-muted-foreground">
+                  주로 읽는 장르
+                </Label>
+                <GenreChips value={genreDraft ?? favGenres.genres} onChange={setGenreDraft} />
+                <p className="text-[13px] text-faint">고른 장르의 책을 책장 맨 윗줄에 모아드려요. 나만 보여요.</p>
+              </div>
 
               <Button
                 onClick={handleSaveProfile}

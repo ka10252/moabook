@@ -7,6 +7,8 @@ import { useFavoriteAreas } from '@/hooks/useFavoriteAreas';
 import { useBookCommunityVisibility } from '@/hooks/useBookCommunityVisibility';
 import { CoverShelf } from './CoverShelf';
 import { GENRES, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
+import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
+import { FavoriteGenrePrompt } from '@/components/FavoriteGenrePrompt';
 import { BookSpine, spineWidthForBook } from './BookSpine';
 import { BookDetailWithActions } from './BookDetailWithActions';
 import { EditBookModal } from './library/EditBookModal';
@@ -550,6 +552,8 @@ export const Bookshelf = ({
   // Dynamic shelf groups — books fill shelves continuously within each section
   // 사진 책등 치수가 새로 잡히면 칸 나누기를 다시 한다(두께가 실제 책 두께로 바뀜)
   const spineDimsVersion = useSpineDimsVersion();
+  // 관심 장르(온보딩·프로필에서 고름) — 모두의 책장 맨 윗줄에 모은다
+  const { genres: favoriteGenres } = useFavoriteGenres();
   // 🧪 SPINE_PHOTO_ONLY 모드에선 숨긴 책은 BookSpine이 안 그려져 측정이 안 되므로 여기서 직접 잰다
   useEffect(() => {
     if (!SPINE_PHOTO_ONLY) return;
@@ -586,8 +590,15 @@ export const Bookshelf = ({
     // 서가 칸에 제목을 달지 않는다. '내 서가 / 모두의 책장'으로 나눠 놓던 시절엔
     // 어디까지가 누구 책인지 알려줄 필요가 있었지만, 지금은 섞여 있으니 알려줄 게 없다.
     // 거래 중인 책만 책갈피(_divider)로 표시된다.
+    // 관심 장르가 있으면 그 장르 책을 **맨 윗줄**부터. 장르 필터를 직접 걸었거나(이미 좁힌 상태)
+    // 내 책만 보는 중이면 나누지 않는다. 각 묶음 안의 순서(최신순 등)는 그대로.
+    const genreOf = (b: ShelfBook) => (isGenre(b.genre) ? b.genre : UNKNOWN_GENRE);
+    const useFav = favoriteGenres.length > 0 && selectedGenres.length === 0 && activeFilter !== 'mine';
+    const favBooks = useFav ? dedupedMixedBooks.filter((b) => favoriteGenres.includes(genreOf(b))) : [];
+    const restBooks = favBooks.length ? dedupedMixedBooks.filter((b) => !favoriteGenres.includes(genreOf(b))) : dedupedMixedBooks;
+    if (favBooks.length) addSection(favBooks, '내 관심 장르');
     if (dealBooks.length) addSection(dealBooks);
-    if (dedupedMixedBooks.length) addSection(dedupedMixedBooks);
+    if (restBooks.length) addSection(restBooks, favBooks.length ? '다른 책들' : undefined);
 
     // 예시 책은 "아직 책이 없는 새 책장"을 덜 휑하게 보이려고 두는 것이다.
     // 필터·검색으로 결과가 줄어든 건 빈 책장이 아니라 "조건에 맞는 책이 그것뿐"인 상태다.
@@ -598,7 +609,7 @@ export const Bookshelf = ({
     }
 
     return groups;
-  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn, spineDimsVersion]);
+  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn, spineDimsVersion, favoriteGenres, selectedGenres]);
 
   const totalRealBooks = dealBooks.length + dedupedMixedBooks.length;
   // 배너 자체는 없앴지만(설명문이 첫 화면에 먼저 보이는 게 거슬렸다) 이 조건은
@@ -1005,6 +1016,8 @@ export const Bookshelf = ({
                 transition={{ duration: 0.3 }}
                 className="space-y-4 max-w-[520px] mx-auto w-full"
               >
+                {/* 관심 장르 안 고른 사람에게만(스스로 판단) — 고르면 맨 윗줄에 모인다 */}
+                <FavoriteGenrePrompt />
                 {/* shelf-vignette: 가상 도서관 몰입감 — 서가 가장자리를 은은히 어둡게 */}
                 {/* data-onboarding: 온보딩 스포트라이트가 실제 서가를 조준한다 */}
                 <div

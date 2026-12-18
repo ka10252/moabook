@@ -123,16 +123,24 @@ export interface SpinePhotoMetrics {
 export type BookSize = { l?: number | null; h?: number | null; pages?: number | null };
 
 /**
- * 실제 책 두께(mm). YES24 `height`(두께)를 우선 쓰되, 10의 배수(20·30…)는 반올림된 값이 많아서
- * (예: 데미안 239쪽인데 20mm) 쪽수로 잰 두께(쪽당 0.06mm + 표지 2mm)로 다듬는다 — 단 API 값의 0.7~1.15배 안에서만.
+ * 실제 책 두께(mm) — **YES24 가 지정한 두께(height) 그대로**. 없을 때만 쪽수로 추정(쪽당 0.06mm + 표지 2mm).
  */
 export const bookThicknessMm = (s?: BookSize | null): number | null => {
   if (!s) return null;
-  const est = s.pages && s.pages > 0 ? s.pages * 0.06 + 2 : null;
-  const h = s.h && s.h > 0 ? s.h : null;
-  if (h && h % 10 !== 0) return h;
-  if (h && est) return Math.min(h * 1.15, Math.max(h * 0.7, est));
-  return h ?? est;
+  if (s.h && s.h > 0) return s.h;
+  return s.pages && s.pages > 0 ? s.pages * 0.06 + 2 : null;
+};
+
+/** 책 높이 비율(서가 칸 대비) — YES24 판형 세로 mm 가 있으면 그걸로. 없으면 null */
+export const bookHeightRatio = (s?: BookSize | null): number | null =>
+  s?.l ? Math.min(1, Math.max(MIN_HEIGHT_RATIO, s.l / REF_BOOK_MM)) : null;
+
+/** YES24 치수로 계산한 책 두께(px). 치수가 없으면 null */
+export const bookThicknessPx = (s?: BookSize | null): number | null => {
+  const t = bookThicknessMm(s);
+  const r = bookHeightRatio(s);
+  if (!t || !r || !s?.l) return null;
+  return Math.max(MIN_WIDTH_PX, Math.round(((SHELF_BOOK_PX * r * t) / s.l) * 10) / 10);
 };
 
 export const spinePhotoMetrics = (url: string, d: SpineDims, size?: BookSize | null): SpinePhotoMetrics => {
@@ -143,7 +151,7 @@ export const spinePhotoMetrics = (url: string, d: SpineDims, size?: BookSize | n
   const ratio = bookMm ? bookMm / REF_BOOK_MM : d.h / REF_IMAGE_H;
   const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, ratio));
   const imageWidthPx = Math.round(((heightPx * d.w) / d.h) * 10) / 10;
-  // 두께는 API 의 실제 치수 비율(두께/세로)로. YES24 책등 사진은 실제보다 평균 1.26배 얇게 잘려 있다.
+  // 두께는 YES24 가 지정한 치수 비율(두께/세로)로. 책등 사진은 실제보다 평균 1.26배 얇게 잘려 있다.
   // 이미지보다 얇게 줄이지는 않는다(사진이 잘리면 안 되므로).
   const t = bookThicknessMm(size);
   const apiWidthPx = t && bookMm ? (heightPx * t) / bookMm : 0;

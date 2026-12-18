@@ -9,6 +9,9 @@ import { needsHomeScreenInstall } from '@/lib/platform';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { GenreChips } from '@/components/GenreChips';
+import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
+import type { Genre } from '@/lib/genre';
 
 const TELEGRAM_BOT = 'MOAbook_bot';
 
@@ -35,6 +38,10 @@ interface Rect {
 export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
   const { user } = useAuth();
   const [step, setStep] = useState(0);
+  // 관심 장르 — 고르면 서가 맨 윗줄에 그 장르 책이 모인다. 나중에 프로필 편집에서 바꿀 수 있다.
+  const fav = useFavoriteGenres();
+  const [pickedGenres, setPickedGenres] = useState<Genre[] | null>(null);
+  const genresValue = pickedGenres ?? fav.genres;
   const { isPushSupported, permission, requestAndSubscribe, loading: pushLoading } =
     usePushNotifications();
   const [pushDone, setPushDone] = useState(false);
@@ -99,6 +106,25 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
         </>
       ),
     },
+
+    // ①-2 관심 장르 — 로그인한 사람만(저장할 곳이 있어야 한다). 건너뛰어도 된다.
+    ...(user ? [{
+      key: 'genres',
+      render: () => (
+        <>
+          <p className="eyebrow">관심 장르</p>
+          <h2 className="font-display text-[22px] leading-tight text-foreground">
+            주로 어떤 책을 읽으세요?
+          </h2>
+          <p className="text-[14px] text-muted-foreground leading-relaxed">
+            고른 장르의 책을 책장 <b className="text-foreground">맨 윗줄</b>에 모아드려요.
+            <br />
+            여러 개 골라도 되고, 프로필에서 언제든 바꿀 수 있어요.
+          </p>
+          <GenreChips value={genresValue} onChange={setPickedGenres} className="justify-center mt-1" />
+        </>
+      ),
+    }] : []),
 
     // ② 빌리는 법 — 스포트라이트로 조준할 만한 영역이 화면에 없어 가운데 카드로만 안내한다.
     {
@@ -228,6 +254,13 @@ export const OnboardingModal = ({ onComplete }: OnboardingModalProps) => {
   const coralCard = current.key === 'push' && pushView === 'main';
 
   const handleNext = () => {
+    // 장르 단계에서 '다음' → 고른 게 있으면 저장(기다리지 않는다 — 실패만 알린다)
+    if (current.key === 'genres' && pickedGenres) {
+      track('onboarding_genres', { count: pickedGenres.length });
+      void fav.save(pickedGenres).then((err) => {
+        if (err) toast.error('관심 장르를 저장하지 못했어요. 프로필에서 다시 골라주세요.');
+      });
+    }
     if (!isLast) {
       const next = step + 1;
       track('onboarding_step', { step: steps[next].key });

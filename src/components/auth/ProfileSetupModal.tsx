@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/button';
 import { MrtStationPicker } from '@/components/MrtStationPicker';
 import { getStation } from '@/data/mrtStations';
 import { ALLOWED_COUNTRY } from '@/data/countries';
+import { GenreChips } from '@/components/GenreChips';
+import { saveFavoriteGenres } from '@/hooks/useFavoriteGenres';
+import type { Genre } from '@/lib/genre';
 
 /**
  * 프로필 최초 설정 — 닉네임/지역 등이 비어 있는 계정을 위한 게이트.
@@ -24,6 +27,8 @@ export const ProfileSetupModal = () => {
   const [residence, setResidence] = useState<'' | 'yes' | 'no'>('');
   const [station, setStation] = useState('');
   const [saving, setSaving] = useState(false);
+  // 관심 장르(선택) — 서가 맨 윗줄에 모인다
+  const [genres, setGenres] = useState<Genre[]>([]);
 
   useEffect(() => {
     if (!user) { setNeeded(false); return; }
@@ -78,6 +83,11 @@ export const ProfileSetupModal = () => {
       if (error) {
         toast.error('저장에 실패했어요. 잠시 후 다시 시도해주세요.');
         return;
+      }
+      // 관심 장르는 선택 항목 — 따로 저장해서, 실패해도(마이그 전 등) 가입 마무리는 막지 않는다
+      if (genres.length) {
+        const gErr = await saveFavoriteGenres(user.id, genres);
+        if (gErr) toast.error('관심 장르는 저장하지 못했어요. 프로필 편집에서 다시 골라주세요.');
       }
       toast.success('환영해요! 설정을 마쳤어요.');
       setNeeded(false);
@@ -160,6 +170,14 @@ export const ProfileSetupModal = () => {
               </p>
             </div>
           )}
+
+          <div className="space-y-2 pt-1">
+            <div className="text-sm text-muted-foreground">
+              주로 읽는 장르 <span className="text-faint">(선택 · 여러 개)</span>
+            </div>
+            <GenreChips value={genres} onChange={setGenres} />
+            <p className="text-[11px] text-faint pl-1">고른 장르의 책을 책장 맨 윗줄에 모아드려요.</p>
+          </div>
 
           <Button
             onClick={handleSubmit}

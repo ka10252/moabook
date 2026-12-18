@@ -6,7 +6,9 @@ import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
 import {
   recordSpineDims, resolveSpine, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine,
+  bookThicknessPx, bookHeightRatio, SHELF_BOOK_PX,
 } from '@/lib/spineImage';
+import { getYes24 } from '@/lib/yes24';
 
 interface BookSpineProps {
   book: Book;
@@ -144,7 +146,7 @@ export const spineWidthFor = (title: string) => widthFor(fontFor(unitsOf(cleanBo
  * 아니면 제목 기반 CSS 책등 두께. 호출하는 쪽 useMemo 의존성에 useSpineDimsVersion()을 넣을 것.
  */
 export const spineWidthForBook = (book: Pick<Book, 'id' | 'title' | 'cover'>) =>
-  spinePhotoFor(book)?.widthPx ?? spineWidthFor(book.title || '');
+  spinePhotoFor(book)?.widthPx ?? printedSpineFor(book).width;
 
 const fitTitle = (title: string): SpineMetrics => {
   const t = title || '';
@@ -169,6 +171,67 @@ const fitTitle = (title: string): SpineMetrics => {
   return { font, width, heightPct: 100, shown: out.trimEnd() + '…' };
 };
 
+/** span(px) 안에 들어가게 자른다. 안 들어가면 '…' */
+const fitIn = (t: string, font: number, span: number) => {
+  if (!t) return '';
+  if (unitsOf(t) * font <= span) return t;
+  let acc = 0, out = '';
+  for (const ch of t) {
+    const w = advanceAt(ch, font);
+    if (acc + w > span - font) break;
+    acc += w; out += ch;
+  }
+  return out ? out.trimEnd() + '…' : '';
+};
+
+export interface PrintedSpine {
+  width: number;
+  heightPct: number;
+  font: number;
+  small: number;
+  bandPx: number;
+  title: string;
+  author: string;
+  publisher: string;
+}
+
+/**
+ * 사진 책등이 없는 책 — **인쇄된 책등 흉내(A안)**.
+ * 실제 책등은 대개 단색 바탕 + 세로 제목 + 저자 + 아래쪽 출판사 띠다. 그 구조를 따라야
+ * 사진 책등 옆에 놓여도 '그림 조각'이 아니라 같은 책장의 책처럼 보인다.
+ * 두께·높이는 YES24 치수(사진 책등과 같은 규칙), 없으면 제목 길이로 정하던 예전 값.
+ */
+export const printedSpineFor = (book: Pick<Book, 'id' | 'title'> & { author?: string | null }): PrintedSpine => {
+  const y = getYes24(book.id) ?? null;
+  const title = cleanBookTitle(book.title || '');
+  const base = fitTitle(title);
+  const width = bookThicknessPx(y) ?? base.width;
+  const ratio = bookHeightRatio(y);
+  const heightPct = ratio ? ratio * 100 : base.heightPct;
+  // 글자는 책 두께 안에 들어가야 한다(세로 한 열 ≈ 글자 크기 × 1.25)
+  const font = Math.min(base.font, Math.max(9, Math.floor(((width - 3) / 1.25) * 10) / 10));
+  const small = Math.max(7.5, Math.min(10, Math.round(font * 0.64 * 10) / 10));
+  const heightPx = (SHELF_BOOK_PX * heightPct) / 100;
+  const publisher = y?.publisher ?? '';
+  const bandPx = Math.round(heightPx * 0.13);
+  const body = heightPx - 12 - bandPx - 8; // 위 여백 · 출판사 띠 · 아래 여백
+  const author = (book.author ?? '').trim();
+  // 제목이 먼저 — 저자는 남는 자리에만
+  const shownTitle = fitIn(title, font, body);
+  const left = body - unitsOf(shownTitle) * font - 8;
+  return {
+    width,
+    heightPct,
+    font,
+    small,
+    bandPx,
+    title: shownTitle,
+    author: left > small * 3 ? fitIn(author, small, left) : '',
+    // 출판사는 잘린 글자(…)보다 비워두는 게 낫다 — 다 안 들어가면 첫 단어, 그것도 안 되면 띠만
+    publisher: [publisher, publisher.split(/[\s(]/)[0]].find((p) => p && unitsOf(p) * small * 0.95 <= bandPx - 4) ?? '',
+  };
+};
+
 export const BookSpine = ({
   book,
   onClick,
@@ -187,22 +250,19 @@ export const BookSpine = ({
   useSpineDimsVersion();
   // YES24 책등(1순위) → 알라딘 책등(2순위). 아직 치수를 모르는 후보는 probe 로 잰다.
   const { photo, probe: probeUrl } = resolveSpine(book);
-  // 사진 책등이 없으면 **표지로 만든 책등** — 표지 가운데 띠 + 표지 평균 톤 스크림.
-  // 표지마저 없으면(직접 등록·사진 없음) 기존 팔레트 책등.
+  // 사진 책등이 없으면 **인쇄된 책등(A안)** — 표지 평균색 단색 바탕. 표지가 없거나 색을 못 재면 팔레트 색.
   const coverUrl = !photo && book.cover ? book.cover.replace(/^http:/, 'https:') : null;
   const tone = coverUrl ? getCoverTone(coverUrl) : null;
   const coverStyle = useMemo(() => {
-    if (!coverUrl) return null;
-    const light = !!tone && tone.l > 0.62;
+    if (!tone) return null;
+    const light = tone.l > 0.62;
     return {
-      scrim: tone
-        ? `linear-gradient(90deg, rgba(${tone.r},${tone.g},${tone.b},.78) 0%, rgba(${tone.r},${tone.g},${tone.b},.58) 50%, rgba(${tone.r},${tone.g},${tone.b},.78) 100%)`
-        : 'rgba(58,52,46,.55)',
+      bg: `rgb(${tone.r},${tone.g},${tone.b})`,
       fg: light ? '#2B2620' : '#F7F1E6',
-      shadow: light ? '0 0 3px rgba(255,255,255,.55)' : '0 1px 2px rgba(0,0,0,.45)',
-      line: light ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.45)',
+      band: light ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.13)',
+      line: light ? 'rgba(0,0,0,.18)' : 'rgba(255,255,255,.28)',
     };
-  }, [coverUrl, tone]);
+  }, [tone]);
   useEffect(() => {
     if (probeUrl) probeSpine(probeUrl);
   }, [probeUrl]);
@@ -212,10 +272,10 @@ export const BookSpine = ({
     () => spineColorFor(book.title || book.id, book.coverHue),
     [book.title, book.id, book.coverHue],
   );
-  // 표시용 제목 — (특별판)·[양장본] 등 판형 수식어 제거. 원본은 tooltip에 유지.
-  const displayTitle = useMemo(() => cleanBookTitle(book.title), [book.title]);
-  // 세로 한 열에 맞춘 표시 제목 + 그에 맞는 책등 높이(긴 제목은 가장 긴 책등 + …).
-  const { heightPct, width, font, shown: shownTitle } = useMemo(() => fitTitle(displayTitle), [displayTitle]);
+  // 인쇄된 책등 치수·글자(YES24 정보가 들어오면 다시 계산 — useSpineDimsVersion 으로 다시 그려짐)
+  const printed = printedSpineFor(book);
+  const { heightPct, width, font } = printed;
+  const shownTitle = printed.title;
 
   const hasBookmark = (isLent && !!borrowerNickname) || (isBorrowed && !!lenderNickname);
   const chipName = isLent ? borrowerNickname : lenderNickname;
@@ -239,17 +299,12 @@ export const BookSpine = ({
       style={{
         height: `${photo ? photo.heightPct : heightPct}%`,
         width: `${photo ? photo.widthPx : width}px`,
-        background: photo
-          ? '#d9d4ca'
-          : coverUrl
-          ? `center / cover no-repeat url("${coverUrl}"), ${color.bg}`
-          : color.bg,
+        background: photo ? '#d9d4ca' : coverStyle ? coverStyle.bg : color.bg,
         // 책은 바닥에 붙어 서 있다 — 위쪽만 둥글다
         borderRadius: '2px 2px 0 0',
         // 파스텔 책등에는 짙은 그림자가 때를 탄 것처럼 보인다 — 옅게, 하이라이트는 세게.
-        boxShadow: photo
-          ? '0 1px 2px rgba(0,0,0,.18)'
-          : 'inset -3px 0 5px rgba(0,0,0,.14), inset 2px 0 2px rgba(255,255,255,.22)',
+        // 사진·인쇄 책등 모두 같은 그림자·음영 — 한 책장의 같은 재질로 보이게
+        boxShadow: '0 1px 2px rgba(0,0,0,.18)',
         outline: isLent ? '1px dashed #A89E88' : undefined,
         outlineOffset: isLent ? -2 : undefined,
         // 남이 빌려간 책 = 지금 빌릴 수 없음. 비활성으로 낮춰 보여준다(제목은 계속 읽힌다).
@@ -308,72 +363,83 @@ export const BookSpine = ({
         </>
       ) : (
       <>
-      {coverStyle && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 z-[1] pointer-events-none"
-          style={{ background: coverStyle.scrim, backdropFilter: 'blur(1.5px)', WebkitBackdropFilter: 'blur(1.5px)' }}
-        />
-      )}
-      {/* 종이 결 — 색만 바꾸면 '예쁜 납작한 사각형'이 된다. 아주 옅은 세로 결로 재질을 준다. */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 z-[1] pointer-events-none"
-        style={{
-          opacity: 0.5,
-          background: 'repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px)',
-        }}
-      />
-
-      {/* 위아래 장식 선 — 실제 양장본의 박(箔) 띠. 배경 명도에 따라 밝게/어둡게 뒤집힌다. */}
-      {[true, false].map((top) => (
-        <span
-          key={top ? 't' : 'b'}
-          aria-hidden="true"
-          className="absolute z-[2] pointer-events-none"
-          style={{
-            left: '14%', right: '14%', height: 2.5, borderRadius: 2,
-            background: coverStyle ? coverStyle.line : color.line,
-            ...(top ? { top: 9 } : { bottom: 9 }),
-          }}
-        />
-      ))}
-
-      {/* ── 책등 제목 — 세로쓰기 한 줄 ─────────────────────────
-          제목은 세로 한 열로만 흐른다. 길면 fitTitle이 미리 …로 잘라 넣으므로
-          여기선 한 열 유지(maxWidth)와 넘침 방지(overflow)만 담당.
-          전체 제목은 탭하면 상세에서 보인다(title 속성/tooltip 유지). */}
+      {/* ── 인쇄된 책등(A안): 위 여백 · 세로 제목 · 저자 · 아래 출판사 띠 ───────── */}
       <span
         title={book.title}
-        className="relative z-[3] overflow-hidden"
-        style={{
-          fontFamily: "'Noto Sans KR', sans-serif",
-          // 크기·굵기는 fitTitle 의 계산 전제다. 바꾸면 위 상수도 다시 재야 한다.
-          fontSize: `${font}px`,
-          // 굵기는 배포본 그대로 400. 크기만 제목 길이에 따라 달라진다.
-          fontWeight: 400,
-          color: coverStyle ? coverStyle.fg : color.fg,
-          textShadow: coverStyle ? coverStyle.shadow : undefined,
-          writingMode: 'vertical-lr',
-          whiteSpace: 'nowrap',   // 한 열 고정(2열로 흐르지 않게)
-          maxHeight: '92%',
-          maxWidth: '1.35em',
-          letterSpacing: '0.02em',
-          lineHeight: 1.15,
-          opacity: isLent ? 0.62 : 1,
-        }}
+        className="absolute inset-0 z-[2] flex flex-col items-center overflow-hidden"
+        style={{ paddingTop: 12, color: coverStyle ? coverStyle.fg : color.fg, opacity: isLent ? 0.62 : 1 }}
       >
-        {titleParts.map((part, i) =>
-          part.upright ? (
-            // 한 자리 숫자는 다른 글자처럼 똑바로 세운다
-            <span key={i} style={{ textOrientation: 'upright' }}>
-              {part.text}
-            </span>
-          ) : (
-            <span key={i}>{part.text}</span>
-          )
+        <span
+          style={{
+            fontFamily: "'Noto Sans KR', sans-serif",
+            fontSize: `${font}px`,
+            fontWeight: 600,
+            writingMode: 'vertical-lr',
+            whiteSpace: 'nowrap',
+            letterSpacing: '0.02em',
+            lineHeight: 1.15,
+          }}
+        >
+          {titleParts.map((part, i) =>
+            part.upright ? (
+              <span key={i} style={{ textOrientation: 'upright' }}>{part.text}</span>
+            ) : (
+              <span key={i}>{part.text}</span>
+            )
+          )}
+        </span>
+        {printed.author && (
+          <span
+            style={{
+              marginTop: 8,
+              fontFamily: "'Noto Sans KR', sans-serif",
+              fontSize: `${printed.small}px`,
+              writingMode: 'vertical-lr',
+              whiteSpace: 'nowrap',
+              opacity: 0.78,
+              lineHeight: 1.1,
+            }}
+          >
+            {printed.author}
+          </span>
         )}
+        <span className="flex-1" />
+        {/* 출판사 띠 — 실제 책등 아래쪽의 로고 자리 */}
+        <span
+          className="w-full flex justify-center items-start shrink-0"
+          style={{
+            height: printed.bandPx,
+            paddingTop: 3,
+            background: coverStyle ? coverStyle.band : 'rgba(0,0,0,.08)',
+            borderTop: `1px solid ${coverStyle ? coverStyle.line : 'rgba(0,0,0,.12)'}`,
+          }}
+        >
+          {printed.publisher && (
+            <span
+              style={{
+                fontFamily: "'Noto Sans KR', sans-serif",
+                fontSize: `${Math.round(printed.small * 0.95 * 10) / 10}px`,
+                fontWeight: 600,
+                writingMode: 'vertical-lr',
+                whiteSpace: 'nowrap',
+                opacity: 0.85,
+                lineHeight: 1,
+              }}
+            >
+              {printed.publisher}
+            </span>
+          )}
+        </span>
       </span>
+      {/* 사진 책등과 같은 둥근 책등 음영 */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 z-[3] pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(90deg, rgba(0,0,0,.22) 0%, rgba(255,255,255,.10) 18%, rgba(255,255,255,0) 45%, rgba(0,0,0,.06) 80%, rgba(0,0,0,.24) 100%)',
+        }}
+      />
       </>
       )}
 
