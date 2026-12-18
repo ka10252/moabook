@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getYes24, yes24SpineUrl, useYes24Version } from '@/lib/yes24';
+import { getYes24, getSpineOverride, yes24SpineUrl, useYes24Version } from '@/lib/yes24';
 
 /**
  * 사진 책등 — 1순위 YES24 sideCover(공식 API, 책 id → ISBN 으로 조회), 2순위 알라딘 spineflip.
@@ -171,6 +171,9 @@ export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null
   const y = getYes24(book.id);
   if (y === undefined) return { photo: null, probe: null };
   const cands: [string, BookSize | null][] = [];
+  // 책등 이미지 지정(다른 판본 책등·보존한 알라딘 책등)이 있으면 맨 앞 — 두께는 등록 판본 치수로
+  const sUrl = getSpineOverride(book.id);
+  if (sUrl) cands.push([sUrl, y ?? null]);
   const yUrl = yes24SpineUrl(y);
   if (yUrl) cands.push([yUrl, y ?? null]);
   const aUrl = spineUrlFrom(book.cover);

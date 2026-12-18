@@ -26,22 +26,6 @@ export const GENRES = [
 
 export type Genre = (typeof GENRES)[number];
 
-/** 서가 장르 칸 뒷판의 큰 영문 글씨(라벨 시안 H) */
-export const GENRE_EN: Record<Genre, string> = {
-  '소설·시': 'Fiction',
-  '에세이': 'Essay',
-  '인문·역사': 'Humanities',
-  '신앙·종교': 'Faith',
-  '사회·정치': 'Society',
-  '경제·경영': 'Business',
-  '자기계발': 'Self-help',
-  '과학·IT': 'Science',
-  '취미·라이프': 'Lifestyle',
-  '어학·수험': 'Language',
-  '어린이·청소년': 'Young Readers',
-  '기타': 'Others',
-};
-
 /** 서가 장르 칸 라벨의 색 점 — 책등 색과 겹치지 않게 차분한 톤으로 */
 export const GENRE_DOT: Record<Genre, string> = {
   '소설·시': '#D98C8C',

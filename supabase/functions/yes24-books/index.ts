@@ -11,7 +11,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
  *
  * POST { action: 'search', query, foreign? }        → { results: BookSearchResult[] }
  * POST { action: 'lookup', isbns?: string[], itemIds?: number[] } → { items: { [key]: Info | null } }
- * POST { action: 'books', bookIds: string[] }      → { items: { [bookId]: Info | null } }  (앱 서가용)
+ * POST { action: 'books', bookIds: string[] }      → { items: { [bookId]: Info | null }, spines: { [bookId]: url } }  (앱 서가용)
+ *   spines = books.spine_url(책등 이미지 지정 — 다른 판본 책등·보존한 알라딘 책등). 있으면 앱이 최우선으로 쓴다.
  */
 const API_KEY = Deno.env.get("YES24_API_KEY");
 const BASE = "https://apis.yes24.com/v1/goods";
@@ -208,14 +209,19 @@ serve(async (req) => {
     const ids = [...new Set((body.bookIds ?? []).map(String).filter((s) => /^[0-9a-f-]{36}$/i.test(s)))].slice(0, MAX_LOOKUP);
     const db = admin();
     if (!db || !ids.length) return json({ items: {} });
-    const { data, error } = await db.from("books").select("id, isbn13, yes24_item_id").in("id", ids);
+    type Row = { id: string; isbn13: string | null; yes24_item_id: number | null; spine_url?: string | null };
+    let { data, error } = await db.from("books").select("id, isbn13, yes24_item_id, spine_url").in("id", ids) as { data: Row[] | null; error: { message: string } | null };
+    // spine_url 마이그레이션 전이면 그 컬럼 없이 다시
+    if (error) ({ data, error } = await db.from("books").select("id, isbn13, yes24_item_id").in("id", ids) as { data: Row[] | null; error: { message: string } | null });
     // 마이그레이션 전(컬럼 없음)이면 조용히 빈 결과 — 앱은 알라딘 책등으로 그린다
     if (error) {
       console.error("books lookup failed", error.message);
       return json({ items: {} });
     }
     const keyOf = new Map<string, string>();
+    const spines: Record<string, string> = {};
     for (const b of data ?? []) {
+      if (b.spine_url && /^https:\/\//.test(b.spine_url)) spines[b.id] = b.spine_url;
       const k = b.yes24_item_id ? `id:${b.yes24_item_id}` : b.isbn13 && /^\d{13}$/.test(b.isbn13) ? b.isbn13 : null;
       if (k) keyOf.set(b.id as string, k);
     }
@@ -227,7 +233,7 @@ serve(async (req) => {
       if (!k) items[id] = null;
       else if (k in out) items[id] = out[k];
     }
-    return json({ items, failed });
+    return json({ items, spines, failed });
   }
 
   return json({ error: "unknown_action" }, 400);

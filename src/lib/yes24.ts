@@ -27,12 +27,14 @@ export interface Yes24Info {
   h: number | null;
 }
 
-const STORAGE_KEY = 'moabook.yes24.v2'; // v2: publisher 추가
+const STORAGE_KEY = 'moabook.yes24.v3'; // v2: publisher 추가 · v3: 책등 지정(s)
 const TTL_MS = 3 * 24 * 3600 * 1000;
 /** 카탈로그 연결이 없던 책은 짧게만 기억한다 — 나중에 연결되면 곧 반영되게 */
 const NULL_TTL_MS = 6 * 3600 * 1000;
 
-const cache = new Map<string, { v: Yes24Info | null; t: number }>();
+/** v = YES24 정보, s = 책등 이미지 지정(books.spine_url — 다른 판본·보존한 알라딘 책등) */
+type Entry = { v: Yes24Info | null; s?: string | null; t: number };
+const cache = new Map<string, Entry>();
 const inflight = new Set<string>();
 const queue = new Set<string>();
 /** 이번 세션에서 못 받은 책 — 다시 요청하지 않고 '없음'으로 본다(저장하지 않음) */
@@ -46,10 +48,10 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 try {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
   if (raw) {
-    const obj = JSON.parse(raw) as Record<string, { v: Yes24Info | null; t: number }>;
+    const obj = JSON.parse(raw) as Record<string, Entry>;
     const now = Date.now();
     for (const [k, e] of Object.entries(obj)) {
-      if (e && now - e.t < (e.v ? TTL_MS : NULL_TTL_MS)) cache.set(k, e);
+      if (e && now - e.t < (e.v || e.s ? TTL_MS : NULL_TTL_MS)) cache.set(k, e);
     }
   }
 } catch { /* 깨진 캐시는 무시 */ }
@@ -87,8 +89,9 @@ const flush = async () => {
       });
       if (error) throw error;
       const items = (data?.items ?? {}) as Record<string, Yes24Info | null>;
+      const spines = (data?.spines ?? {}) as Record<string, string>;
       const now = Date.now();
-      for (const [id, v] of Object.entries(items)) cache.set(id, { v, t: now });
+      for (const [id, v] of Object.entries(items)) cache.set(id, { v, s: spines[id] ?? null, t: now });
       // 응답에 없는 책(일시 실패·마이그레이션 전)은 저장하지 않는다 — 이번 세션에선 '없음'으로 보고
       // (알라딘 책등으로 그린다) 다음 방문에 다시 묻는다.
       for (const id of chunk) if (!(id in items)) sessionMiss.add(id);
@@ -115,6 +118,19 @@ export const getYes24 = (bookId?: string | null): Yes24Info | null | undefined =
   if (!bookId) return null;
   const hit = cache.get(bookId);
   if (hit) return hit.v;
+  if (sessionMiss.has(bookId)) return null;
+  if (typeof window !== 'undefined') request(bookId);
+  return undefined;
+};
+
+/**
+ * 책등 이미지 지정(books.spine_url). undefined = 아직 모름, null = 지정 없음.
+ * 등록 판본에 책등 사진이 없을 때 같은 책 다른 판본의 책등, 또는 표지를 YES24 로 바꾸며 보존한 알라딘 책등.
+ */
+export const getSpineOverride = (bookId?: string | null): string | null | undefined => {
+  if (!bookId) return null;
+  const hit = cache.get(bookId);
+  if (hit) return hit.s ?? null;
   if (sessionMiss.has(bookId)) return null;
   if (typeof window !== 'undefined') request(bookId);
   return undefined;
