@@ -5,7 +5,7 @@ import { Book } from '@/types/book';
 import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
 import {
-  recordSpineDims, resolveSpine, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine,
+  recordSpineDims, resolveSpine, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine, analyzeSpine,
   bookThicknessPx, bookHeightRatio, SHELF_BOOK_PX,
 } from '@/lib/spineImage';
 import { getYes24 } from '@/lib/yes24';
@@ -255,6 +255,11 @@ export const BookSpine = ({
   useEffect(() => {
     if (probeUrl) probeSpine(probeUrl);
   }, [probeUrl]);
+  // 사진 책등이 정해지면 빈 구간을 잰다(처음 한 번 — 결과는 저장돼 다음부터 바로 확대)
+  const photoUrl = photo?.url;
+  useEffect(() => {
+    if (photoUrl) analyzeSpine(photoUrl);
+  }, [photoUrl]);
   // 책등 색은 **표지에서 뽑은 색상(H)** 으로 만든다. 채도·명도는 우리가 정한 사다리에서 —
   // 표지색을 통째로 쓰면 탁한 표지가 탁한 책등이 되고, 밝은 표지에서는 제목이 사라진다.
   const color = useMemo(
@@ -329,17 +334,44 @@ export const BookSpine = ({
               style={{ objectFit: 'fill', filter: 'blur(3px) saturate(1.05)', transform: 'scale(1.08)' }}
             />
           )}
-          <img
-            src={photo.url}
-            alt=""
-            draggable={false}
-            decoding="async"
-            title={book.title}
-            className="absolute inset-y-0 left-1/2 h-full -translate-x-1/2 select-none"
-            style={{ width: `${photo.imageWidthPx}px`, maxWidth: 'none', objectFit: 'fill' }}
-            // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
-            onError={() => recordSpineDims(photo.url, null)}
-          />
+          {photo.keep ? (
+            // 빈 구간을 뺀 책등 — 남길 구간마다 같은 사진을 잘라 위에서부터 이어 붙인다.
+            // 남은 높이 합이 책 높이가 되도록 사진은 1/합 배로 커진다(폭 imageWidthPx 에 이미 반영).
+            <div
+              title={book.title}
+              className="absolute inset-y-0 left-1/2 -translate-x-1/2 flex flex-col select-none"
+              style={{ width: `${photo.imageWidthPx}px` }}
+            >
+              {(() => {
+                const total = photo.keep.reduce((t, [a, b]) => t + b - a, 0);
+                return photo.keep.map(([a, b]) => (
+                  <div key={a} className="relative w-full overflow-hidden shrink-0" style={{ height: `${((b - a) / total) * 100}%` }}>
+                    <img
+                      src={photo.url}
+                      alt=""
+                      draggable={false}
+                      decoding="async"
+                      className="absolute left-0 w-full select-none"
+                      style={{ height: `${100 / (b - a)}%`, top: `${(-a / (b - a)) * 100}%`, maxWidth: 'none' }}
+                      onError={() => recordSpineDims(photo.url, null)}
+                    />
+                  </div>
+                ));
+              })()}
+            </div>
+          ) : (
+            <img
+              src={photo.url}
+              alt=""
+              draggable={false}
+              decoding="async"
+              title={book.title}
+              className="absolute inset-y-0 left-1/2 h-full -translate-x-1/2 select-none"
+              style={{ width: `${photo.imageWidthPx}px`, maxWidth: 'none', objectFit: 'fill' }}
+              // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
+              onError={() => recordSpineDims(photo.url, null)}
+            />
+          )}
           {/* 둥근 책등 느낌 — 좌우 가장자리에 옅은 음영 */}
           <span
             aria-hidden="true"

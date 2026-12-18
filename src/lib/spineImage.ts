@@ -117,7 +117,134 @@ export interface SpinePhotoMetrics {
   widthPx: number;
   /** 이미지 원본 비율대로 그렸을 때의 폭. widthPx 가 더 넓으면 남는 좌우는 같은 이미지를 흐리게 늘려 채운다(글씨는 안 늘어남) */
   imageWidthPx: number;
+  /**
+   * 빈 구간을 뺀 뒤 **남길 구간**(이미지 높이 대비 0~1). null = 빼지 않음(통째로).
+   * 남긴 구간을 이어 붙여 책 높이에 맞추므로 그만큼 확대된다 — imageWidthPx·widthPx 에 이미 반영.
+   */
+  keep: [number, number][] | null;
 }
+
+/* ── 빈 구간 빼기 (2026-12-19 사용자 선택) ─────────────────────────
+ * 얇은 책등 사진은 글씨가 책 높이에 묶여 있어 폭만 넓혀서는 안 커진다.
+ * 제목·그림이 없는 단색 구간(가로로 색이 균일한 줄이 높이의 5% 이상)을 1.5%만 남기고 빼고,
+ * 남은 부분을 책 높이에 맞춰 확대한다(상한 1.7배). 꽉 찬 책등은 그대로.
+ * 픽셀을 읽어야 해서 CORS 를 허용하는 호스트(YES24·알라딘)만. 결과는 '뺄 구간' 비율로 저장
+ * (`moabook.spineCompact.v1`) — 다음 방문부터 바로 확대된 채로 그려진다.
+ * 시안 비교: https://claude.ai/artifact/S7JkHwhzpbbB8AUsHMvp6P */
+type Cut = [number, number][];
+const COMPACT_KEY = 'moabook.spineCompact.v1';
+const COMPACT_HOSTS = /^https:\/\/(image\.yes24\.com|image\.aladin\.co\.kr)\//;
+const MAX_COMPACT_K = 1.7;
+const compactCache = new Map<string, Cut | null>();
+const compactQueue: string[] = [];
+const compactQueued = new Set<string>();
+let compactRunning = 0;
+let compactPersistTimer: ReturnType<typeof setTimeout> | null = null;
+
+try {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(COMPACT_KEY) : null;
+  if (raw) for (const [k, v] of Object.entries(JSON.parse(raw) as Record<string, Cut | 0>)) compactCache.set(k, v || null);
+} catch { /* 무시 */ }
+
+const persistCompact = () => {
+  if (compactPersistTimer) return;
+  compactPersistTimer = setTimeout(() => {
+    compactPersistTimer = null;
+    try {
+      const obj: Record<string, Cut | 0> = {};
+      compactCache.forEach((v, k) => { obj[k] = v ?? 0; });
+      localStorage.setItem(COMPACT_KEY, JSON.stringify(obj));
+    } catch { /* 무시 */ }
+  }, 500);
+};
+
+/** 픽셀에서 뺄 구간 찾기 — 가운데 70% 폭의 밝기 표준편차가 작고 윗줄과 색이 같은 줄이 이어지는 곳 */
+const findCuts = (d: Uint8ClampedArray, W: number, H: number): Cut => {
+  const x0 = Math.floor(W * 0.15), x1 = Math.max(x0 + 1, Math.ceil(W * 0.85));
+  const blank: boolean[] = [];
+  let prev: number | null = null;
+  for (let y = 0; y < H; y++) {
+    let sum = 0, sq = 0, n = 0;
+    for (let x = x0; x < x1; x++) {
+      const o = (y * W + x) * 4;
+      const l = 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2];
+      sum += l; sq += l * l; n++;
+    }
+    const m = sum / n, sd = Math.sqrt(Math.max(0, sq / n - m * m));
+    blank.push(sd < 7 && (prev === null || Math.abs(m - prev) < 4));
+    prev = m;
+  }
+  const gap = Math.round(H * 0.015);
+  const runs: [number, number][] = [];
+  let st = -1;
+  for (let y = 0; y <= H; y++) {
+    if (y < H && blank[y]) { if (st < 0) st = y; }
+    else if (st >= 0) {
+      if (y - st >= H * 0.05 && st > H * 0.03 && y - (st + gap) > 0) runs.push([st + gap, y]);
+      st = -1;
+    }
+  }
+  // 상한 — 큰 구간부터 넣고 넘치는 건 뺀다
+  runs.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
+  let left = H;
+  const chosen: [number, number][] = [];
+  for (const r of runs) {
+    if (left - (r[1] - r[0]) < H / MAX_COMPACT_K) continue;
+    left -= r[1] - r[0];
+    chosen.push(r);
+  }
+  return chosen.sort((a, b) => a[0] - b[0]).map(([a, b]) => [Math.round((a / H) * 1000) / 1000, Math.round((b / H) * 1000) / 1000]);
+};
+
+const runCompact = () => {
+  while (compactRunning < 3 && compactQueue.length) {
+    const url = compactQueue.shift()!;
+    compactRunning++;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const done = (cut: Cut | null) => {
+      compactRunning--;
+      compactQueued.delete(url);
+      compactCache.set(url, cut);
+      if (cut?.length) bump();
+      persistCompact();
+      runCompact();
+    };
+    img.onload = () => {
+      try {
+        const H = 400;
+        const W = Math.max(4, Math.round((H * img.naturalWidth) / img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return done(null);
+        ctx.drawImage(img, 0, 0, W, H);
+        const cut = findCuts(ctx.getImageData(0, 0, W, H).data, W, H);
+        done(cut.length ? cut : null);
+      } catch { done(null); }
+    };
+    img.onerror = () => done(null);
+    img.src = url;
+  }
+};
+
+/** 사진 책등의 빈 구간을 (아직 안 쟀으면) 재기 시작한다. 중복 호출 안전. */
+export const analyzeSpine = (url?: string | null) => {
+  if (!url || compactCache.has(url) || compactQueued.has(url) || typeof Image === 'undefined') return;
+  if (!COMPACT_HOSTS.test(url)) { compactCache.set(url, null); return; }
+  compactQueued.add(url);
+  compactQueue.push(url);
+  setTimeout(runCompact, 0);
+};
+
+/** 뺄 구간 → 남길 구간 */
+const keepOf = (cut: Cut): [number, number][] => {
+  const keep: [number, number][] = [];
+  let y = 0;
+  for (const [a, b] of cut) { if (a > y) keep.push([y, a]); y = b; }
+  if (y < 1) keep.push([y, 1]);
+  return keep;
+};
 
 /** 실제 두께(mm) 판단에 쓰는 YES24 값 */
 export type BookSize = { l?: number | null; h?: number | null; pages?: number | null };
@@ -150,13 +277,17 @@ export const spinePhotoMetrics = (url: string, d: SpineDims, size?: BookSize | n
   // YES24 는 판형 세로(mm)를 알려주므로 그걸로 높이를 정한다(이미지는 모두 1200px).
   const ratio = bookMm ? bookMm / REF_BOOK_MM : d.h / REF_IMAGE_H;
   const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, ratio));
-  const imageWidthPx = Math.round(((heightPx * d.w) / d.h) * 10) / 10;
+  // 빈 구간을 뺐으면 남은 부분을 책 높이에 맞춰 확대 → 폭도 같은 배율로 넓어진다
+  const cut = compactCache.get(url) ?? null;
+  const keep = cut?.length ? keepOf(cut) : null;
+  const k = keep ? 1 / keep.reduce((t, [a, b]) => t + b - a, 0) : 1;
+  const imageWidthPx = Math.round(((heightPx * d.w * k) / d.h) * 10) / 10;
   // 두께는 YES24 가 지정한 치수 비율(두께/세로)로. 책등 사진은 실제보다 평균 1.26배 얇게 잘려 있다.
   // 이미지보다 얇게 줄이지는 않는다(사진이 잘리면 안 되므로).
   const t = bookThicknessMm(size);
-  const apiWidthPx = t && bookMm ? (heightPx * t) / bookMm : 0;
+  const apiWidthPx = t && bookMm ? ((heightPx * t) / bookMm) * k : 0;
   const widthPx = Math.max(MIN_WIDTH_PX, imageWidthPx, Math.round(apiWidthPx * 10) / 10);
-  return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx, imageWidthPx };
+  return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx, imageWidthPx, keep };
 };
 
 export type SpineBook = { id?: string | null; cover?: string | null };
