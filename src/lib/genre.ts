@@ -26,6 +26,22 @@ export const GENRES = [
 
 export type Genre = (typeof GENRES)[number];
 
+/** 서가 장르 칸 라벨의 색 점 — 책등 색과 겹치지 않게 차분한 톤으로 */
+export const GENRE_DOT: Record<Genre, string> = {
+  '소설·시': '#D98C8C',
+  '에세이': '#E0A96D',
+  '인문·역사': '#A88B6A',
+  '신앙·종교': '#9C8FC4',
+  '사회·정치': '#7F9BB8',
+  '경제·경영': '#6FA58C',
+  '자기계발': '#D6B656',
+  '과학·IT': '#5FA3B5',
+  '취미·라이프': '#C99AB8',
+  '어학·수험': '#8FAF6A',
+  '어린이·청소년': '#E3A0A0',
+  '기타': '#A8A29A',
+};
+
 export const UNKNOWN_GENRE: Genre = '기타';
 
 /**

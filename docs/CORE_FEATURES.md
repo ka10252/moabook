@@ -183,7 +183,9 @@
   - **불변식**: 사진 책등이 없거나(약 40~50%) 로드 실패하면 **항상 CSS 책등 폴백**. 리본·이름칩·대여중 흐림·×N 배지는 사진 위에도 그대로. `spineflip`은 **알라딘 비공식 경로**라 막힐 수 있다(폴백이 있으니 깨지진 않음). Storage로 복사 저장하지 않는다(저작권·약관).
 - **주의**: `LibraryPage`/`BorrowedBooksTab`은 `/library` 프리뷰로만 접근 가능(🧩 정식 미도입). `BookCover`는 `MemberProfileModal`에서만 사용.
 
-- **관심 장르 맨 윗줄 (2026-12-19~)**: `profiles.favorite_genres text[]`(마이그 `20261219000003`, 컬럼 GRANT select/update authenticated — profiles는 컬럼 단위 권한). 공유 상태 `useFavoriteGenres`(저장 즉시 서가 반영). 고르는 곳 4군데, 모두 `GenreChips`('기타' 제외 11개): ① 온보딩 `genres` 단계(소개 다음, 로그인 시만, 건너뛰기 가능) ② `ProfileSetupModal`(선택 항목, 따로 저장 — 실패해도 가입 마무리는 진행) ③ 프로필 편집 "주로 읽는 장르" ④ 서가 위 `FavoriteGenrePrompt`(안 고른 사람에게만, ×로 닫으면 이 기기에서 다시 안 뜸 — 기존 가입자용). 서가: 모두의 책장·커뮤니티에서 장르 필터를 안 걸었을 때 **'내 관심 장르' 칸이 맨 위**, 그다음 거래 중 책, 그다음 '다른 책들'. 각 묶음 안 순서는 정렬 옵션 그대로. 내 책(`mine`) 보기·장르 필터 중엔 나누지 않음. 컬럼이 없으면(마이그 전) 빈 목록으로 보고 저장만 실패 토스트.
+- **관심 장르 맨 윗줄 (2026-12-19~)**: `profiles.favorite_genres text[]`(마이그 `20261219000003`, 컬럼 GRANT select/update authenticated — profiles는 컬럼 단위 권한). 공유 상태 `useFavoriteGenres`(저장 즉시 서가 반영). 고르는 곳 4군데, 모두 `GenreChips`('기타' 제외 11개): ① 온보딩 `genres` 단계(소개 다음, 로그인 시만, 건너뛰기 가능) ② `ProfileSetupModal`(선택 항목, 따로 저장 — 실패해도 가입 마무리는 진행) ③ 프로필 편집 "주로 읽는 장르" ④ 서가 위 `FavoriteGenrePrompt`(안 고른 사람에게만, ×로 닫으면 이 기기에서 다시 안 뜸 — 기존 가입자용). 서가 순서는 아래 '장르별 칸' 참고(관심 장르가 맨 위). 컬럼이 없으면(마이그 전) 빈 목록으로 보고 저장만 실패 토스트.
+- **장르별 칸 (2026-12-19~)**: 책등·표지 보기 모두 **장르마다 새 칸**에서 시작, 칸 위 라벨(`ShelfLabel`, 시안 A: 색 점 `GENRE_DOT` + 장르명 + 권수 + 관심 장르면 '관심'). 순서: 거래 중인 책 → 관심 장르(고른 순서) → 나머지 `GENRES` 순('기타' 맨 끝). 장르 안 순서는 정렬 옵션 그대로. 라벨 시안 비교: https://claude.ai/artifact/VQChHdT6ZZjR5GPiTx4d4f
+- **돋보기 (2026-12-19~)**: 책등 보기에서 **길게 누르면(380ms, 그 전에 8px 넘게 움직이면 스크롤로 보고 취소)** 손가락 위에 그 칸을 2.4배로(`useShelfLoupe`). 누른 채 움직이면 따라가고(스크롤 막음), 떼면 닫힘 + 그 손짓의 클릭은 삼켜 상세가 열리지 않음. 칸 DOM(`[data-shelf-row]`)을 복제해 확대(React 리렌더 없음). 서가 틀에 `select-none`·`-webkit-touch-callout:none`. ⚠️ 훅은 `shelfFrameRef` 선언 **뒤**에서 호출할 것(앞이면 런타임 TDZ — tsc가 못 잡음).
 
 ## 10. 책 상세 · 좋아요 · 위시리스트 · 대기열  ✅
 - **책 상세**(`BookDetailWithActions`): 소유자정보/상태/같은 책 가진 이웃/대기열/좋아요/신고/모드별 CTA.

@@ -6,9 +6,11 @@ import { EditorialShelf } from './EditorialShelf';
 import { useFavoriteAreas } from '@/hooks/useFavoriteAreas';
 import { useBookCommunityVisibility } from '@/hooks/useBookCommunityVisibility';
 import { CoverShelf } from './CoverShelf';
-import { GENRES, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
+import { GENRES, GENRE_DOT, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
+import type { ShelfLabelMeta } from '@/components/ShelfLabel';
 import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
 import { FavoriteGenrePrompt } from '@/components/FavoriteGenrePrompt';
+import { useShelfLoupe } from '@/hooks/useShelfLoupe';
 import { BookSpine, spineWidthForBook } from './BookSpine';
 import { BookDetailWithActions } from './BookDetailWithActions';
 import { EditBookModal } from './library/EditBookModal';
@@ -65,7 +67,7 @@ type ShelfBook = Book & {
   /** 이 책 앞에 칸막이를 그린다. 값은 칸막이에 세로로 적히는 이름 */
   _divider?: string;
 };
-type ShelfGroup = { label?: string; books: ShelfBook[] };
+type ShelfGroup = { label?: string; meta?: ShelfLabelMeta; books: ShelfBook[] };
 
 const DUMMY_BOOKS: ShelfBook[] = [
   { id: 'dummy-1', title: '채식주의자', author: '한강', cover: null, status: 'available', mode: 'rent', owner_id: '', is_public: true, created_at: '', _isDummy: true } as ShelfBook,
@@ -569,7 +571,7 @@ export const Bookshelf = ({
      * 어떤 칸은 넘친다(실제로 칸 절반이 비어 보였다).
      */
     const GAP = 6;
-    const addSection = (allBooks: ShelfBook[], firstLabel?: string) => {
+    const addSection = (allBooks: ShelfBook[], firstLabel?: string, meta?: ShelfLabelMeta) => {
       // 🧪 개발 서버 전용: 책등 사진이 있는 책만(SPINE_PHOTO_ONLY). 배포 빌드에선 항상 전체.
       const books = SPINE_PHOTO_ONLY ? allBooks.filter((b) => !!spinePhotoFor(b)) : allBooks;
       let used = 0;
@@ -577,7 +579,7 @@ export const Bookshelf = ({
         const w = spineWidthForBook(book);
         const isFirst = i === 0;
         if (isFirst || used + w + GAP > shelfWidthPx) {
-          groups.push({ label: isFirst ? firstLabel : undefined, books: [] });
+          groups.push({ label: isFirst ? firstLabel : undefined, meta: isFirst ? meta : undefined, books: [] });
           used = 0;
         }
         groups[groups.length - 1].books.push(book);
@@ -590,15 +592,22 @@ export const Bookshelf = ({
     // 서가 칸에 제목을 달지 않는다. '내 서가 / 모두의 책장'으로 나눠 놓던 시절엔
     // 어디까지가 누구 책인지 알려줄 필요가 있었지만, 지금은 섞여 있으니 알려줄 게 없다.
     // 거래 중인 책만 책갈피(_divider)로 표시된다.
-    // 관심 장르가 있으면 그 장르 책을 **맨 윗줄**부터. 장르 필터를 직접 걸었거나(이미 좁힌 상태)
-    // 내 책만 보는 중이면 나누지 않는다. 각 묶음 안의 순서(최신순 등)는 그대로.
+    // **장르별로 칸을 나눈다**(2026-12-19). 장르마다 새 칸에서 시작하고 칸 위에 라벨(색 점·이름·권수).
+    // 순서: 거래 중인 책 → 관심 장르(고른 순서) → 나머지 장르(GENRES 순, '기타' 맨 끝).
+    // 각 장르 안의 순서는 정렬 옵션(최신순 등) 그대로. 내 책만 보기에서도 같은 규칙.
     const genreOf = (b: ShelfBook) => (isGenre(b.genre) ? b.genre : UNKNOWN_GENRE);
-    const useFav = favoriteGenres.length > 0 && selectedGenres.length === 0 && activeFilter !== 'mine';
-    const favBooks = useFav ? dedupedMixedBooks.filter((b) => favoriteGenres.includes(genreOf(b))) : [];
-    const restBooks = favBooks.length ? dedupedMixedBooks.filter((b) => !favoriteGenres.includes(genreOf(b))) : dedupedMixedBooks;
-    if (favBooks.length) addSection(favBooks, '내 관심 장르');
-    if (dealBooks.length) addSection(dealBooks);
-    if (restBooks.length) addSection(restBooks, favBooks.length ? '다른 책들' : undefined);
+    if (dealBooks.length) addSection(dealBooks, '거래 중인 책', { count: dealBooks.length, dot: '#E46F4E' });
+    const byGenre = new Map<Genre, ShelfBook[]>();
+    for (const b of dedupedMixedBooks) {
+      const g = genreOf(b);
+      if (!byGenre.has(g)) byGenre.set(g, []);
+      byGenre.get(g)!.push(b);
+    }
+    const order: Genre[] = [...favoriteGenres, ...GENRES.filter((g) => !favoriteGenres.includes(g))];
+    for (const g of order) {
+      const list = byGenre.get(g);
+      if (list?.length) addSection(list, g, { count: list.length, dot: GENRE_DOT[g], fav: favoriteGenres.includes(g) });
+    }
 
     // 예시 책은 "아직 책이 없는 새 책장"을 덜 휑하게 보이려고 두는 것이다.
     // 필터·검색으로 결과가 줄어든 건 빈 책장이 아니라 "조건에 맞는 책이 그것뿐"인 상태다.
@@ -634,7 +643,7 @@ export const Bookshelf = ({
     const out: ShelfGroup[] = [];
     shelfGroups.forEach((g, i) => {
       const startsNewSection = i === 0 || !!g.label;
-      if (startsNewSection) out.push({ label: g.label, books: [...g.books] });
+      if (startsNewSection) out.push({ label: g.label, meta: g.meta, books: [...g.books] });
       else out[out.length - 1].books.push(...g.books);
     });
     return out;
@@ -656,6 +665,8 @@ export const Bookshelf = ({
   /** 빈 칸 하나의 책 자리 높이 — 남는 높이를 칸 수로 나눠 아래에 빈 배경이 안 남게 한다 */
   const [shelfFillRowH, setShelfFillRowH] = useState(252);
   const shelfFrameRef = useRef<HTMLDivElement>(null);
+  // 길게 누르면 돋보기 — 얇은 책 제목 읽기용(책등 보기에서만). 서가 틀이 그려진 뒤에 붙도록 조건을 deps 로.
+  useShelfLoupe(shelfFrameRef, viewMode === 'spine' && !loading && !txLoading);
   useEffect(() => {
     if (viewMode === 'map') return;
     const measure = () => {
@@ -1025,7 +1036,9 @@ export const Bookshelf = ({
                   data-onboarding="shelf"
                   // 표지 보기도 책등과 같은 서가 프레임을 쓴다(F18).
                   // 표지만 허공에 떠 있으면 '책장'으로 안 읽힌다.
-                  className="relative shelf-vignette overflow-hidden rounded-lg"
+                  className="relative shelf-vignette overflow-hidden rounded-lg select-none"
+                  // 길게 누르기(돋보기) 중 iOS 이미지 메뉴·글자 선택이 끼어들지 않게
+                  style={{ WebkitTouchCallout: 'none' }}
                 >
                   {viewMode === 'cover' ? (
                     // 결과가 0건이면 빈 선반만 그린다 — 표지 보기에서도 서가 틀은 남아야 한다
@@ -1042,7 +1055,7 @@ export const Bookshelf = ({
                       const rows: typeof shown[] = [];
                       for (let i = 0; i < shown.length; i += 3) rows.push(shown.slice(i, i + 3));
                       return rows.map((row, ri) => (
-                        <CoverShelf key={`${gi}-${ri}`} label={ri === 0 ? group.label || undefined : undefined}>
+                        <CoverShelf key={`${gi}-${ri}`} label={ri === 0 ? group.label || undefined : undefined} labelMeta={ri === 0 ? group.meta : undefined}>
                           {row.map((book) => (
                             <BookCover
                               key={book.id}
@@ -1060,7 +1073,7 @@ export const Bookshelf = ({
                   ) : (
                     <>
                   {shelfGroups.map((group, idx) => (
-                    <EditorialShelf key={idx} label={group.label || undefined}>
+                    <EditorialShelf key={idx} label={group.label || undefined} labelMeta={group.meta}>
                       {group.books.map(book => {
                         if (book._isDummy) {
                           return (

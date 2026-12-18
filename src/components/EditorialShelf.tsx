@@ -1,9 +1,12 @@
 import { ReactNode } from 'react';
+import { ShelfLabel, type ShelfLabelMeta } from '@/components/ShelfLabel';
 
 interface EditorialShelfProps {
   children: ReactNode;
   /** 선반 위 섹션 라벨 (예: "내 서가") — Instrument Serif italic */
   label?: string;
+  /** 장르 칸 라벨 메타(색 점·권수·관심) */
+  labelMeta?: ShelfLabelMeta;
   /**
    * 책이 서는 자리의 높이(px). 기본 SHELF_BOOK_AREA_H(224).
    * 빈 칸으로 화면을 채울 때만 넘긴다 — 남는 높이를 칸들이 나눠 가져
@@ -27,16 +30,14 @@ interface EditorialShelfProps {
  */
 export const SHELF_BOOK_AREA_H = 252;
 
-export const EditorialShelf = ({ children, label, bookAreaH = SHELF_BOOK_AREA_H }: EditorialShelfProps) => (
+export const EditorialShelf = ({ children, label, labelMeta, bookAreaH = SHELF_BOOK_AREA_H }: EditorialShelfProps) => (
   <div>
     {/* 뒷판 — 옅은 우드 그라데이션 (모서리 없음) */}
     <div className="px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
-      {label && (
-        <p className="font-display italic text-[17px] text-foreground mb-0.5">{label}</p>
-      )}
+      {label && <ShelfLabel label={label} meta={labelMeta} />}
 
       {/* 책이 서는 자리 — 아래 정렬(flex-end)이라 책마다 높이가 달라도 바닥이 맞는다 */}
-      <div className="flex items-end gap-1.5 pt-3" style={{ height: bookAreaH }}>{children}</div>
+      <div data-shelf-row className="flex items-end gap-1.5 pt-3" style={{ height: bookAreaH }}>{children}</div>
     </div>
 
     {/* 나뭇결 선반 — 칸과 칸을 나누는 가로 판. 아래로 은은한 그림자를 드리운다 */}

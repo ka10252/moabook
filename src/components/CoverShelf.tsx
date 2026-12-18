@@ -1,9 +1,12 @@
 import { ReactNode } from 'react';
+import { ShelfLabel, type ShelfLabelMeta } from '@/components/ShelfLabel';
 
 interface CoverShelfProps {
   /** 3권까지 */
   children: ReactNode;
   label?: string;
+  /** 장르 칸 라벨 메타(색 점·권수·관심) */
+  labelMeta?: ShelfLabelMeta;
 }
 
 /**
@@ -16,12 +19,10 @@ interface CoverShelfProps {
  * 한 줄이 3권을 못 채워도 grid-cols-3를 유지한다. flex로 벌리면
  * 2권짜리 줄에서 책이 가운데로 몰려 칸이 어긋나 보인다.
  */
-export const CoverShelf = ({ children, label }: CoverShelfProps) => (
+export const CoverShelf = ({ children, label, labelMeta }: CoverShelfProps) => (
   <div>
     <div className="px-3 pt-2.5 bg-gradient-to-b from-[#EFE3CE] to-[#F6EEDE] dark:from-[#2b2418] dark:to-[#332a1b]">
-      {label && (
-        <p className="font-display italic text-[17px] text-foreground mb-0.5">{label}</p>
-      )}
+      {label && <ShelfLabel label={label} meta={labelMeta} />}
       <div className="grid grid-cols-3 gap-x-3 items-end pt-3 pb-1">{children}</div>
     </div>
 
