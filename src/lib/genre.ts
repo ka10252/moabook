@@ -2,7 +2,7 @@
  * 책 장르 — 필터용 분류.
  *
  * 설계 기준
- *  · **11칸으로 고정한다.** 알라딘 분류를 그대로 쓰면 40칸이 넘어 필터로 못 쓴다.
+ *  · **칸 수는 고정한다**(13칸). 알라딘 분류를 그대로 쓰면 40칸이 넘어 필터로 못 쓴다.
  *    한인 커뮤니티 책 공유에 실제로 올라오는 결을 기준으로 묶었다.
  *  · 지금 서가에 없는 칸(어학·수험, 어린이·청소년 등)도 미리 둔다.
  *    나중에 그런 책이 올라올 때 표를 고치지 않아도 되게.
@@ -21,6 +21,8 @@ export const GENRES = [
   '취미·라이프',
   '어학·수험',
   '어린이·청소년',
+  // 영문 제목 책은 내용과 상관없이 여기로(2026-12-19 사용자 결정) — 싱가포르라 원서를 찾는 사람이 따로 있다
+  '영문 서적',
   '기타',
 ] as const;
 
@@ -39,6 +41,7 @@ export const GENRE_DOT: Record<Genre, string> = {
   '취미·라이프': '#C99AB8',
   '어학·수험': '#8FAF6A',
   '어린이·청소년': '#E3A0A0',
+  '영문 서적': '#6B7A8F',
   '기타': '#A8A29A',
 };
 
@@ -108,6 +111,10 @@ const KEYWORD_RULES: [RegExp, Genre][] = [
   [/여행|요리|레시피|운동|건강|육아|travel|cook/i, '취미·라이프'],
 ];
 
+/** 영문 제목 = 한글이 하나도 없고 로마자가 있는 제목 */
+export const isEnglishTitle = (title?: string | null): boolean =>
+  !!title && !/[가-힣]/.test(title) && /[A-Za-z]/.test(title);
+
 /** 문자열이 우리가 아는 장르인지 */
 export const isGenre = (v: unknown): v is Genre =>
   typeof v === 'string' && (GENRES as readonly string[]).includes(v);
@@ -122,6 +129,9 @@ export function classifyGenre(input: {
   description?: string | null;
 }): Genre {
   const cat = input.categoryName ?? '';
+
+  // 영문 제목 책은 내용보다 '원서'라는 게 먼저다 — 다른 모든 규칙보다 앞
+  if (isEnglishTitle(input.title)) return '영문 서적';
 
   // 제목 + 분류를 함께 본다 — 분류가 '인공지능'이어도 제목이 '기독교와…'면 신앙서적이다.
   const strong = `${input.title ?? ''} ${cat}`;

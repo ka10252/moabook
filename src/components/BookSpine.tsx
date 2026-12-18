@@ -211,8 +211,11 @@ export const printedSpineFor = (
   const width = bookThicknessPx(y) ?? base.width;
   const ratio = bookHeightRatio(y);
   const heightPct = ratio ? ratio * 100 : base.heightPct;
-  // 글자는 책 두께 안에 들어가야 한다(세로 한 열 ≈ 글자 크기 × 1.15)
-  const font = Math.min(base.font, Math.max(9, Math.floor(((width - 3) / 1.2) * 10) / 10));
+  // 사진 책등 글씨보다 크면 튄다 — 제목 길이 기반 크기의 75%(9~12px), 책 두께 안에서 좌우 여백을 넉넉히(2026-12-19 사용자 요청)
+  const font = Math.min(
+    Math.round(base.font * 0.75 * 10) / 10,
+    Math.max(8, Math.floor(((width - 4) / 1.4) * 10) / 10),
+  );
   const heightPx = (SHELF_BOOK_PX * heightPct) / 100;
   const coverPx = book.cover ? Math.round(heightPx * COVER_PIECE) : 0;
   // 표지 조각(+경계 2px) 아래 위·아래 여백 10px씩
