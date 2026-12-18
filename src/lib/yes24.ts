@@ -27,10 +27,12 @@ export interface Yes24Info {
   h: number | null;
 }
 
-const STORAGE_KEY = 'moabook.yes24.v3'; // v2: publisher 추가 · v3: 책등 지정(s)
+const STORAGE_KEY = 'moabook.yes24.v4'; // v2: publisher 추가 · v3: 책등 지정(s) · v4: SQL 전에 저장된 '지정 없음' 버리기
 const TTL_MS = 3 * 24 * 3600 * 1000;
 /** 카탈로그 연결이 없던 책은 짧게만 기억한다 — 나중에 연결되면 곧 반영되게 */
 const NULL_TTL_MS = 6 * 3600 * 1000;
+/** 이보다 오래된 캐시는 그대로 쓰되 세션마다 한 번 뒤에서 다시 받는다 — 책등 지정·연결 변경이 3일씩 늦지 않게 */
+const REVALIDATE_MS = 30 * 60 * 1000;
 
 /** v = YES24 정보, s = 책등 이미지 지정(books.spine_url — 다른 판본·보존한 알라딘 책등) */
 type Entry = { v: Yes24Info | null; s?: string | null; t: number };
@@ -39,6 +41,8 @@ const inflight = new Set<string>();
 const queue = new Set<string>();
 /** 이번 세션에서 못 받은 책 — 다시 요청하지 않고 '없음'으로 본다(저장하지 않음) */
 const sessionMiss = new Set<string>();
+/** 이번 세션에서 이미 다시 받은 책 */
+const revalidated = new Set<string>();
 let version = 0;
 const listeners = new Set<() => void>();
 let notifyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -104,6 +108,13 @@ const flush = async () => {
   }
   persist();
 };
+/** 캐시가 오래됐으면 세션당 한 번 뒤에서 다시 받는다(화면은 캐시로 바로 그린다) */
+const maybeRevalidate = (bookId: string, t: number) => {
+  if (revalidated.has(bookId) || Date.now() - t < REVALIDATE_MS || typeof window === 'undefined') return;
+  revalidated.add(bookId);
+  request(bookId);
+};
+
 const request = (bookId: string) => {
   if (inflight.has(bookId) || queue.has(bookId) || sessionMiss.has(bookId)) return;
   queue.add(bookId);
@@ -117,7 +128,7 @@ const request = (bookId: string) => {
 export const getYes24 = (bookId?: string | null): Yes24Info | null | undefined => {
   if (!bookId) return null;
   const hit = cache.get(bookId);
-  if (hit) return hit.v;
+  if (hit) { maybeRevalidate(bookId, hit.t); return hit.v; }
   if (sessionMiss.has(bookId)) return null;
   if (typeof window !== 'undefined') request(bookId);
   return undefined;
@@ -130,7 +141,7 @@ export const getYes24 = (bookId?: string | null): Yes24Info | null | undefined =
 export const getSpineOverride = (bookId?: string | null): string | null | undefined => {
   if (!bookId) return null;
   const hit = cache.get(bookId);
-  if (hit) return hit.s ?? null;
+  if (hit) { maybeRevalidate(bookId, hit.t); return hit.s ?? null; }
   if (sessionMiss.has(bookId)) return null;
   if (typeof window !== 'undefined') request(bookId);
   return undefined;
