@@ -5,7 +5,7 @@ import { Book } from '@/types/book';
 import { cleanBookTitle } from '@/lib/bookTitle';
 import { spineColorFor } from '@/lib/coverColor';
 import {
-  spineUrlFrom, getSpineDims, recordSpineDims, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine,
+  recordSpineDims, resolveSpine, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine,
 } from '@/lib/spineImage';
 
 interface BookSpineProps {
@@ -143,8 +143,8 @@ export const spineWidthFor = (title: string) => widthFor(fontFor(unitsOf(cleanBo
  * 서가 배치용 두께. 사진 책등을 이미 잰 책은 그 실제 두께(= 페이지 수에 비례),
  * 아니면 제목 기반 CSS 책등 두께. 호출하는 쪽 useMemo 의존성에 useSpineDimsVersion()을 넣을 것.
  */
-export const spineWidthForBook = (book: Pick<Book, 'title' | 'cover'>) =>
-  spinePhotoFor(book.cover)?.widthPx ?? spineWidthFor(book.title || '');
+export const spineWidthForBook = (book: Pick<Book, 'id' | 'title' | 'cover'>) =>
+  spinePhotoFor(book)?.widthPx ?? spineWidthFor(book.title || '');
 
 const fitTitle = (title: string): SpineMetrics => {
   const t = title || '';
@@ -185,9 +185,8 @@ export const BookSpine = ({
   // 치수를 아직 모르는 책은 일단 CSS 책등으로 그리고 뒤에서 이미지를 재 본다.
   // 있으면 사진으로 바뀌고(다음부터는 캐시로 바로), 404면 CSS 책등에 머문다.
   useSpineDimsVersion();
-  const spineUrl = spineUrlFrom(book.cover);
-  const photo = spinePhotoFor(book.cover);
-  const needsProbe = !!spineUrl && getSpineDims(spineUrl) === undefined;
+  // YES24 책등(1순위) → 알라딘 책등(2순위). 아직 치수를 모르는 후보는 probe 로 잰다.
+  const { photo, probe: probeUrl } = resolveSpine(book);
   // 사진 책등이 없으면 **표지로 만든 책등** — 표지 가운데 띠 + 표지 평균 톤 스크림.
   // 표지마저 없으면(직접 등록·사진 없음) 기존 팔레트 책등.
   const coverUrl = !photo && book.cover ? book.cover.replace(/^http:/, 'https:') : null;
@@ -205,8 +204,8 @@ export const BookSpine = ({
     };
   }, [coverUrl, tone]);
   useEffect(() => {
-    if (needsProbe) probeSpine(spineUrl);
-  }, [needsProbe, spineUrl]);
+    if (probeUrl) probeSpine(probeUrl);
+  }, [probeUrl]);
   // 책등 색은 **표지에서 뽑은 색상(H)** 으로 만든다. 채도·명도는 우리가 정한 사다리에서 —
   // 표지색을 통째로 쓰면 탁한 표지가 탁한 책등이 되고, 밝은 표지에서는 제목이 사라진다.
   const color = useMemo(

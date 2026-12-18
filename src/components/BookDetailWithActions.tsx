@@ -13,6 +13,7 @@ import { MemberProfileModal } from '@/components/profile/MemberProfileModal';
 import { ReportModal } from '@/components/report/ReportModal';
 import { useGuestGate } from '@/hooks/useGuestGate';
 import { useNavigate } from 'react-router-dom';
+import { useYes24, yes24Link } from '@/lib/yes24';
 import { track } from '@/lib/analytics';
 import { DefaultBookCover } from '@/components/DefaultBookCover';
 import { cn } from '@/lib/utils';
@@ -79,6 +80,9 @@ export const BookDetailWithActions = ({
   const [showBorrowGate, setShowBorrowGate] = useState(false);
   const navigate = useNavigate();
   const { requireAuth } = useGuestGate();
+  // YES24 카탈로그 연결 — 약관상 YES24 정보(책등·표지·소개)를 쓰는 책은 출처 표기 + 상품 링크 필수
+  const yes24 = useYes24(book?.id);
+  const yes24Href = yes24Link(yes24);
 
   /**
    * 요청(대여/나눔/구매) 시도. 대여·나눔은 "내 책 1권 이상 등록" 필요 —
@@ -446,6 +450,18 @@ export const BookDetailWithActions = ({
                   <p className="text-[15px] leading-[1.6] text-muted-foreground mt-4">
                     {truncateDescription(book.description)}
                   </p>
+                )}
+
+                {/* 출처 표기 (YES24 약관 필수) — 상품 상세로 연결 */}
+                {yes24Href && (
+                  <a
+                    href={yes24Href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-3 text-[12px] text-muted-foreground underline underline-offset-2 decoration-muted-foreground/40 hover:text-foreground"
+                  >
+                    도서 정보 제공: 예스24 ↗
+                  </a>
                 )}
 
                 {/* 6. 리뷰 — 설명 바로 아래. 빌릴지 말지 정하는 자리라 여기가 맞다. */}

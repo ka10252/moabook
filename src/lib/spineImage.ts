@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import { getYes24, yes24SpineUrl, useYes24Version } from '@/lib/yes24';
 
 /**
- * 사진 책등 — 알라딘이 표지 옆에 올려두는 실제 책등 스캔 이미지.
+ * 사진 책등 — 1순위 YES24 sideCover(공식 API, 책 id → ISBN 으로 조회), 2순위 알라딘 spineflip.
+ * YES24 는 책등이 없는 상품에도 '이미지 준비중'(420×600) 그림을 주므로 **가로/세로 비율**로 걸러낸다
+ * (진짜 책등은 폭이 높이의 1/3을 넘지 않는다).
+ *
+ * 알라딘 책등 — 알라딘이 표지 옆에 올려두는 실제 책등 스캔 이미지.
  *
  *   표지:  …/product/1621/17/cover200/8937462842_3.jpg
  *   책등:  …/product/1621/17/spineflip/8937462842_d.jpg
@@ -29,6 +34,10 @@ const REF_IMAGE_H = 860;
 /** 너무 얇아 누르기 힘든 책만 최소 두께 — 이때만 아주 살짝 가로로 늘어난다 */
 const MIN_WIDTH_PX = 8;
 const MIN_HEIGHT_RATIO = 0.75;
+/** 이보다 넓으면 책등이 아니라 대체 이미지(YES24 '이미지 준비중' 420×600 등) */
+const MAX_SPINE_ASPECT = 0.3;
+/** YES24 책등은 모두 1200px 로 맞춰져 있어 픽셀로는 판형 차이를 알 수 없다 → 세로 mm(l)로 높이를 정한다 */
+const REF_BOOK_MM = 240;
 
 export const spineUrlFrom = (cover?: string | null): string | null => {
   if (!cover || !cover.includes('image.aladin.co.kr/product/')) return null;
@@ -95,8 +104,12 @@ export const getSpineDims = (url: string | null): SpineDims | null | undefined =
   url ? cache.get(url) : null;
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
-/** 책등 치수가 새로 잡힐 때마다 바뀐다 — 서가 배치(useMemo) 의존성에 넣는다. */
-export const useSpineDimsVersion = () => useSyncExternalStore(subscribe, () => version, () => version);
+/** 책등 치수나 YES24 정보가 새로 잡힐 때마다 바뀐다 — 서가 배치(useMemo) 의존성에 넣는다. */
+export const useSpineDimsVersion = () => {
+  const v = useSyncExternalStore(subscribe, () => version, () => version);
+  const y = useYes24Version();
+  return v * 100000 + y;
+};
 
 export interface SpinePhotoMetrics {
   url: string;
@@ -104,20 +117,42 @@ export interface SpinePhotoMetrics {
   widthPx: number;
 }
 
-export const spinePhotoMetrics = (url: string, d: SpineDims): SpinePhotoMetrics => {
+export const spinePhotoMetrics = (url: string, d: SpineDims, bookMm?: number | null): SpinePhotoMetrics => {
   // 알라딘 책등은 대개 650~860px 이지만 가끔 150px 짜리 저해상도가 섞인다(예: 고백록 15×150).
   // 픽셀 크기만 믿으면 그런 책이 장난감처럼 작아지므로 높이는 75%~100% 사이로 둔다(비율은 그대로).
-  const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, d.h / REF_IMAGE_H));
+  // YES24 는 판형 세로(mm)를 알려주므로 그걸로 높이를 정한다(이미지는 모두 1200px).
+  const ratio = bookMm ? bookMm / REF_BOOK_MM : d.h / REF_IMAGE_H;
+  const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, ratio));
   const widthPx = Math.max(MIN_WIDTH_PX, Math.round(((heightPx * d.w) / d.h) * 10) / 10);
   return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx };
 };
 
-/** 사진 책등을 쓸 수 있으면 그 치수, 아니면 null(아직 모르거나 없음). */
-export const spinePhotoFor = (cover?: string | null): SpinePhotoMetrics | null => {
-  const url = spineUrlFrom(cover);
-  const d = getSpineDims(url);
-  return url && d ? spinePhotoMetrics(url, d) : null;
+export type SpineBook = { id?: string | null; cover?: string | null };
+
+/**
+ * 이 책의 사진 책등 결정 — YES24 → 알라딘 순으로 첫 번째 '실제 책등'.
+ *   photo: 지금 그릴 수 있는 사진 책등(없으면 null → 표지/팔레트 책등)
+ *   probe: 아직 치수를 모르는 후보 URL — 호출 쪽이 probeSpine 으로 재야 한다
+ * YES24 정보를 아직 받는 중이면 둘 다 null(잠깐 CSS 책등 → 받으면 바뀐다. 다음 방문은 캐시로 바로).
+ */
+export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null; probe: string | null } => {
+  const y = getYes24(book.id);
+  if (y === undefined) return { photo: null, probe: null };
+  const cands: [string, number | null][] = [];
+  const yUrl = yes24SpineUrl(y);
+  if (yUrl) cands.push([yUrl, y?.l ?? null]);
+  const aUrl = spineUrlFrom(book.cover);
+  if (aUrl) cands.push([aUrl, null]);
+  for (const [url, mm] of cands) {
+    const d = getSpineDims(url);
+    if (d === undefined) return { photo: null, probe: url };
+    if (d) return { photo: spinePhotoMetrics(url, d, mm), probe: null };
+  }
+  return { photo: null, probe: null };
 };
+
+/** 사진 책등을 쓸 수 있으면 그 치수, 아니면 null(아직 모르거나 없음). */
+export const spinePhotoFor = (book: SpineBook): SpinePhotoMetrics | null => resolveSpine(book).photo;
 
 /* ── 표지 기반 책등 (사진 책등이 없을 때) ───────────────────────────
  * 표지 이미지의 가운데 띠를 책등 배경으로 쓰고, 표지의 평균 톤을 얇게 덮어 제목을 읽히게 한다.
@@ -204,9 +239,9 @@ export const probeSpine = (url: string | null) => {
   const img = new Image();
   img.onload = () => {
     probing.delete(url);
-    recordSpineDims(url, img.naturalWidth > 0 && img.naturalHeight > 0
-      ? { w: img.naturalWidth, h: img.naturalHeight }
-      : null);
+    const ok = img.naturalWidth > 0 && img.naturalHeight > 0
+      && img.naturalWidth / img.naturalHeight <= MAX_SPINE_ASPECT;
+    recordSpineDims(url, ok ? { w: img.naturalWidth, h: img.naturalHeight } : null);
   };
   img.onerror = () => { probing.delete(url); recordSpineDims(url, null); };
   img.src = url;

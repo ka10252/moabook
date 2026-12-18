@@ -10,8 +10,10 @@ export interface BookSearchResult {
   description: string | null;
   firstPublishYear?: number;
   isbn?: string;
-  /** 알라딘 분류 경로 — 장르를 정하는 근거. 다른 소스에는 없다. */
+  /** 분류 경로 — 장르를 정하는 근거(구글 categories, YES24 는 '국내도서' 정도만 준다). */
   categoryName?: string;
+  /** YES24 상품번호 — 등록 시 books.yes24_item_id 로 저장(표지·책등·출처 링크 조회 키) */
+  yes24ItemId?: number;
 }
 
 interface OpenLibraryDoc {
@@ -35,19 +37,19 @@ const sanitize = (r: BookSearchResult): BookSearchResult => ({
 });
 
 /**
- * 알라딘 Edge Function 예열.
+ * 책 검색 Edge Function(yes24-books) 예열.
  *
  * Supabase Edge Function은 한동안 안 부르면 잠든다. 그러면 **그 세션의 첫 검색만**
  * 콜드 스타트를 그대로 뒤집어써서 유독 느리다 — "갑자기 느려졌다"의 정체다.
  * 검색창이 화면에 뜨는 순간(=글자를 치기 전) 빈 질의를 한 번 보내 깨워두면,
  * 그 대기 시간이 사용자가 제목을 입력하는 시간과 겹쳐 사라진다.
- * 질의가 2글자 미만이면 함수는 알라딘을 부르지 않고 즉시 빈 배열을 준다 — 한도를 쓰지 않는다.
+ * 질의가 2글자 미만이면 함수는 YES24를 부르지 않고 즉시 빈 배열을 준다 — 한도를 쓰지 않는다.
  */
 let warmed = false;
 export function warmBookSearch() {
   if (warmed) return;
   warmed = true;
-  void supabase.functions.invoke('aladin-search', { body: { query: '' } }).catch(() => {});
+  void supabase.functions.invoke('yes24-books', { body: { action: 'search', query: '' } }).catch(() => {});
 }
 
 export const useBookSearch = () => {
@@ -84,15 +86,17 @@ export const useBookSearch = () => {
     }));
   };
 
-  // 한국 책은 알라딘이 압도적으로 정확하다 (표지·저자·소개).
-  // CORS 때문에 브라우저에서 직접 못 부르므로 Edge Function을 거친다.
-  const searchAladin = async (query: string): Promise<BookSearchResult[]> => {
-    const { data, error } = await supabase.functions.invoke('aladin-search', {
-      body: { query },
+  // 1순위 YES24 (알라딘 OpenAPI는 2026-10-30 종료). 키 보호·CORS 때문에 Edge Function을 거친다.
+  // 한글 질의는 국내도서, 영문 질의는 외국도서에서 찾는다.
+  const searchYes24 = async (query: string, foreign: boolean): Promise<BookSearchResult[]> => {
+    const { data, error } = await supabase.functions.invoke('yes24-books', {
+      body: { action: 'search', query, foreign },
     });
     if (error) throw error;
-    // Edge Function은 항상 { results: [...] } 를 준다 (실패해도 빈 배열).
-    return ((data?.results ?? []) as BookSearchResult[]).map(sanitize);
+    type Row = BookSearchResult & { yes24?: { itemId?: number } };
+    return ((data?.results ?? []) as Row[]).map(({ yes24, ...r }) =>
+      sanitize({ ...r, yes24ItemId: yes24?.itemId }),
+    );
   };
 
   // Search using Google Books API (has Korean book support)
@@ -149,18 +153,27 @@ export const useBookSearch = () => {
 
     try {
       if (containsKorean(query)) {
-        // 한글 → 알라딘 우선(빠름), 없으면 Google로 보완
-        const aladin = await searchAladin(query).catch(() => []);
+        // 한글 → YES24 우선, 없으면(또는 실패하면) Google로 보완
+        const yes24 = await searchYes24(query, false).catch(() => []);
         if (!isLatest()) return;
-        if (aladin.length > 0) {
-          setResults(aladin.slice(0, 10));
+        if (yes24.length > 0) {
+          setResults(yes24.slice(0, 10));
         } else {
           const google = await searchGoogleBooks(query).catch(() => []);
           if (!isLatest()) return;
           setResults(google.slice(0, 10));
         }
       } else {
-        // 영문 → 먼저 온 소스를 바로 표시하고, 나머지가 오면 합쳐서 갱신
+        // 영문 → YES24 외국도서 우선. 없으면 Open Library + Google 을 먼저 온 순서로 합쳐 보여준다.
+        const yes24 = await searchYes24(query, true).catch(() => []);
+        if (!isLatest()) return;
+        // 요약본·노트류(Summary of …)가 위에 끼는 일이 잦아 뒤로 민다
+        const isDerivative = (r: BookSearchResult) => /^(summary|guide to|trivia|workbook)\b|summary\b/i.test(r.title);
+        const ranked = [...yes24.filter((r) => !isDerivative(r)), ...yes24.filter(isDerivative)];
+        if (ranked.length > 0) {
+          setResults(ranked.slice(0, 10));
+          return;
+        }
         let shown: BookSearchResult[] = [];
         await Promise.all([
           searchOpenLibrary(query).catch(() => []).then((r) => {
@@ -183,8 +196,8 @@ export const useBookSearch = () => {
   }, []);
 
   const fetchBookDetails = useCallback(async (key: string): Promise<string | null> => {
-    // 알라딘 결과는 검색 단계에서 이미 소개를 함께 받았다. 추가 호출이 필요 없다.
-    if (key.startsWith('aladin:')) {
+    // YES24·알라딘 결과는 검색 단계에서 이미 소개를 함께 받았다. 추가 호출이 필요 없다.
+    if (key.startsWith('yes24:') || key.startsWith('aladin:')) {
       return null;
     }
 

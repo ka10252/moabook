@@ -47,7 +47,7 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
   const { user } = useAuth();
   const { fetchBookDetails } = useBookSearch();
   // 검색으로 책을 매칭했는지 + 그 표지(확인용 썸네일). null이면 아직 검색으로 안 채운 상태.
-  const [matched, setMatched] = useState<{ cover: string | null } | null>(null);
+  const [matched, setMatched] = useState<{ cover: string | null; isbn13?: string; yes24ItemId?: number } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFetchingDetails, setIsFetchingDetails] = useState(false);
   const [showNotifPrompt, setShowNotifPrompt] = useState(false);
@@ -100,10 +100,15 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
   };
 
   // 검색 결과에서 책을 골랐을 때 — 제목·저자·설명·표지를 자동으로 채운다.
-  // matched.cover(알라딘 표지)는 확인용 썸네일이자, 유저가 사진을 따로 안 올리면
+  // matched.cover(YES24·구글 카탈로그 표지)는 확인용 썸네일이자, 유저가 사진을 따로 안 올리면
   // 그대로 책 표지로 저장된다 (제출 시 처리).
   const handleBookSelect = async (book: BookSearchResult) => {
-    setMatched({ cover: book.cover });
+    setMatched({
+      cover: book.cover,
+      // 카탈로그 연결 키 — 표지·책등·YES24 출처 링크를 나중에 다시 조회한다(이미지 자체는 저장하지 않음)
+      isbn13: book.isbn && /^\d{13}$/.test(book.isbn) ? book.isbn : undefined,
+      yes24ItemId: book.yes24ItemId,
+    });
     setIsFetchingDetails(true);
 
     // 알라딘은 검색 단계에서 이미 설명을 준다 — 없을 때만 추가로 가져온다
@@ -177,13 +182,13 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
     try {
       // 표지 우선순위:
       //   1) 유저가 올린 실제 상태 사진(formData.coverUrl) — 판매는 이게 필수
-      //   2) 없으면 알라딘 카탈로그 표지(matched.cover) — 대여·나눔은 이걸로 충분
+      //   2) 없으면 카탈로그 표지(matched.cover, YES24·구글) — 대여·나눔은 이걸로 충분
       const coverUrl =
         formData.coverUrl && formData.coverUrl.startsWith('http')
           ? formData.coverUrl
           : matched?.cover ?? null;
 
-      const { data, error } = await supabase.from('books').insert({
+      const row = {
         title: formData.title.trim(),
         author: formData.author.trim(),
         description: formData.description.trim() || null,
@@ -203,7 +208,16 @@ export const UploadBookForm = ({ onUploaded }: UploadBookFormProps) => {
         // book_community_visibility 가 한다 — 여러 곳에 올릴 수 있어서다.
         community_id: formData.isPublic ? null : (formData.communityIds[0] ?? null),
         owner_id: user.id,
-      } as never).select('id').single();
+      };
+      const catalog = {
+        isbn13: matched?.isbn13 ?? null,
+        yes24_item_id: matched?.yes24ItemId ?? null,
+      };
+      let { data, error } = await supabase.from('books').insert({ ...row, ...catalog } as never).select('id').single();
+      // 마이그레이션(20261219000001) 전이라 컬럼이 없으면 카탈로그 키 없이 다시 — 책 등록은 막지 않는다
+      if (error && /isbn13|yes24_item_id/.test(error.message ?? '')) {
+        ({ data, error } = await supabase.from('books').insert(row as never).select('id').single());
+      }
 
       if (error) throw error;
 

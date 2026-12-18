@@ -55,7 +55,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { BookMode } from '@/lib/bookMode';
-import { useSpineDimsVersion, SPINE_PHOTO_ONLY, spinePhotoFor, probeSpine, spineUrlFrom } from '@/lib/spineImage';
+import { useSpineDimsVersion, SPINE_PHOTO_ONLY, spinePhotoFor, probeSpine, resolveSpine } from '@/lib/spineImage';
 
 type ShelfBook = Book & {
   _isBorrowed?: boolean;
@@ -553,8 +553,8 @@ export const Bookshelf = ({
   // 🧪 SPINE_PHOTO_ONLY 모드에선 숨긴 책은 BookSpine이 안 그려져 측정이 안 되므로 여기서 직접 잰다
   useEffect(() => {
     if (!SPINE_PHOTO_ONLY) return;
-    [...dealBooks, ...dedupedMixedBooks].forEach((b) => probeSpine(spineUrlFrom(b.cover)));
-  }, [dealBooks, dedupedMixedBooks]);
+    [...dealBooks, ...dedupedMixedBooks].forEach((b) => probeSpine(resolveSpine(b).probe));
+  }, [dealBooks, dedupedMixedBooks, spineDimsVersion]);
 
   const shelfGroups = useMemo((): ShelfGroup[] => {
     const groups: ShelfGroup[] = [];
@@ -567,7 +567,7 @@ export const Bookshelf = ({
     const GAP = 6;
     const addSection = (allBooks: ShelfBook[], firstLabel?: string) => {
       // 🧪 개발 서버 전용: 책등 사진이 있는 책만(SPINE_PHOTO_ONLY). 배포 빌드에선 항상 전체.
-      const books = SPINE_PHOTO_ONLY ? allBooks.filter((b) => !!spinePhotoFor(b.cover)) : allBooks;
+      const books = SPINE_PHOTO_ONLY ? allBooks.filter((b) => !!spinePhotoFor(b)) : allBooks;
       let used = 0;
       books.forEach((book, i) => {
         const w = spineWidthForBook(book);
