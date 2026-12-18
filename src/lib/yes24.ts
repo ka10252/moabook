@@ -161,6 +161,13 @@ export const useYes24 = (bookId?: string | null) => {
 export const yes24SpineUrl = (info?: Yes24Info | null): string | null =>
   info?.spine ? info.spine.replace(/\/L$/, '/XL') : null;
 
+/**
+ * YES24 `/XL`(1200px)은 문서에 없는 주소다 — 막히거나 바뀌면 공식 `/L`(400px)로 다시 받는다.
+ * YES24 `/XL` 주소면 같은 이미지의 `/L` 주소, 아니면 null. (표지 `goods/{id}/XL`·책등 `goods/{id}/SIDE/XL` 둘 다)
+ */
+export const yes24Fallback = (url?: string | null): string | null =>
+  url && /^https?:\/\/image\.yes24\.com\/goods\/\d+(\/SIDE)?\/XL$/.test(url) ? url.replace(/\/XL$/, '/L') : null;
+
 /** 상품 링크(약관상 출처 표기와 함께 필수). API 가 링크를 안 주면 상품번호로 만든다. */
 export const yes24Link = (info?: Yes24Info | null): string | null =>
   info ? info.link || `https://www.yes24.com/product/goods/${info.itemId}` : null;

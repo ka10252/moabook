@@ -20,6 +20,20 @@ if (!isNative) {
   import("virtual:pwa-register").then(({ registerSW }) => registerSW({ immediate: true })).catch(() => {});
 }
 
+// YES24 `/XL`(1200px) 이미지는 문서에 없는 주소다. 막히거나 바뀌면 앱 전체의 표지·책등 <img>가
+// 한꺼번에 깨지므로, 어디서 그렸든 실패한 `/XL`은 공식 `/L`(400px)로 바꿔 다시 받는다.
+// error 는 버블링되지 않아 캡처 단계에서 받는다. `/L`도 실패하면 정규식에 안 걸려 반복되지 않는다.
+document.addEventListener(
+  "error",
+  (e) => {
+    const el = e.target;
+    if (el instanceof HTMLImageElement && /^https?:\/\/image\.yes24\.com\/goods\/\d+(\/SIDE)?\/XL$/.test(el.src)) {
+      el.src = el.src.replace(/\/XL$/, "/L");
+    }
+  },
+  true,
+);
+
 // 새 배포로 프리로드된 옛 청크를 못 받으면(대개 홈스크린 PWA) 1회 새로고침으로 최신 앱을 받는다.
 window.addEventListener("vite:preloadError", () => {
   if (!sessionStorage.getItem("moa_chunk_reloaded")) {

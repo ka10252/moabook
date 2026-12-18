@@ -1,15 +1,4 @@
--- 2026-12-19 '영문 서적' 장르 — 영문 제목 책은 내용과 상관없이 이 장르로(사용자 결정)
--- 영문 제목 = 한글이 하나도 없고 로마자가 있는 제목 (앱 src/lib/genre.ts isEnglishTitle 와 같은 기준)
--- genre 는 CHECK 제약이 없는 text 라 스키마 변경은 없다. 재실행 안전.
--- updated_at 이 바뀌어 '최근 수정순'이 섞이지 않게 트리거를 잠시 끈다.
-BEGIN;
-ALTER TABLE public.books DISABLE TRIGGER update_books_updated_at;
-
-UPDATE public.books
-   SET genre = '영문 서적'
- WHERE title !~ '[가-힣]'
-   AND title ~ '[A-Za-z]'
-   AND genre IS DISTINCT FROM '영문 서적';
-
-ALTER TABLE public.books ENABLE TRIGGER update_books_updated_at;
-COMMIT;
+-- 2026-12-19 (취소됨) 영문 제목 책을 '영문 서적' 장르로 일괄 변경하던 마이그레이션.
+-- 사용자 결정으로 되돌렸다: 원래 장르는 유지하고, 영문 도서는 서가의 '영문 도서만' 필터(제목 기준)로 거른다.
+-- 이미 실행된 환경은 20261219000007 이 원래 장르로 복구한다. 이 파일은 아무것도 하지 않는다.
+SELECT 1;

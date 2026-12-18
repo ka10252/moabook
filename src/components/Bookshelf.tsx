@@ -6,7 +6,7 @@ import { EditorialShelf } from './EditorialShelf';
 import { useFavoriteAreas } from '@/hooks/useFavoriteAreas';
 import { useBookCommunityVisibility } from '@/hooks/useBookCommunityVisibility';
 import { CoverShelf } from './CoverShelf';
-import { GENRES, GENRE_DOT, UNKNOWN_GENRE, isGenre, type Genre } from '@/lib/genre';
+import { GENRES, GENRE_DOT, UNKNOWN_GENRE, isGenre, isEnglishTitle, type Genre } from '@/lib/genre';
 import type { ShelfLabelMeta } from '@/components/ShelfLabel';
 import { useFavoriteGenres } from '@/hooks/useFavoriteGenres';
 import { FavoriteGenrePrompt } from '@/components/FavoriteGenrePrompt';
@@ -182,6 +182,8 @@ export const Bookshelf = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'title' | 'author'>('newest');
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
+  /** 영문 도서만 — 장르와 별개인 필터(영문 제목 책은 원래 장르를 그대로 갖는다) */
+  const [englishOnly, setEnglishOnly] = useState(false);
 
   // Dynamic booksPerShelf based on container width
   const bookcaseRef = useRef<HTMLDivElement>(null);
@@ -405,11 +407,12 @@ export const Bookshelf = ({
 
   /** 장르는 따로 — 칩 옆의 권수를 '장르만 빼고 나머지를 적용한' 목록에서 세야 한다 */
   const passesGenre = useCallback((book: Book) => {
+    if (englishOnly && !isEnglishTitle(book.title)) return false;
     if (selectedGenres.length === 0) return true;
     // genre가 비었거나 우리가 모르는 값이면 '기타'로 본다 — 옛 책도 어딘가엔 속해야
     // 필터를 켰을 때 조용히 사라지지 않는다.
     return selectedGenres.includes(isGenre(book.genre) ? book.genre : UNKNOWN_GENRE);
-  }, [selectedGenres]);
+  }, [selectedGenres, englishOnly]);
 
   /**
    * 장르를 **뺀** 나머지 필터까지만 적용한 목록.
@@ -454,11 +457,22 @@ export const Bookshelf = ({
   const genreCounts = useMemo(() => {
     const counts = new Map<Genre, number>();
     for (const b of booksBeforeGenre) {
+      // 영문 도서만 켜져 있으면 장르 권수도 영문 도서 안에서 센다
+      if (englishOnly && !isEnglishTitle(b.title)) continue;
       const g = isGenre(b.genre) ? b.genre : UNKNOWN_GENRE;
       counts.set(g, (counts.get(g) ?? 0) + 1);
     }
     return counts;
-  }, [booksBeforeGenre]);
+  }, [booksBeforeGenre, englishOnly]);
+
+  /** 영문 도서 권수 — 고른 장르 안에서 센다(장르 권수와 같은 이유) */
+  const englishCount = useMemo(
+    () => booksBeforeGenre.filter((b) =>
+      isEnglishTitle(b.title) &&
+      (selectedGenres.length === 0 || selectedGenres.includes(isGenre(b.genre) ? b.genre : UNKNOWN_GENRE)),
+    ).length,
+    [booksBeforeGenre, selectedGenres],
+  );
 
   // 검색 로그는 타이핑 중이 아니라 "멈춘 뒤"에 한 번만 남긴다.
   // 글자마다 찍으면 "책"을 치는 동안 ㅊ,채,책 3번이 남아 노이즈가 된다.
@@ -549,7 +563,7 @@ export const Bookshelf = ({
 
   /** 결과를 좁히는 필터가 하나라도 켜져 있나 (예시 책을 끼워 넣으면 안 되는 상태) */
   const narrowingFilterOn =
-    selectedGenres.length > 0 || selectedStations.length > 0 || selectedDistricts.length > 0;
+    selectedGenres.length > 0 || englishOnly || selectedStations.length > 0 || selectedDistricts.length > 0;
 
   // Dynamic shelf groups — books fill shelves continuously within each section
   // 사진 책등 치수가 새로 잡히면 칸 나누기를 다시 한다(두께가 실제 책 두께로 바뀜)
@@ -618,7 +632,7 @@ export const Bookshelf = ({
     }
 
     return groups;
-  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn, spineDimsVersion, favoriteGenres, selectedGenres]);
+  }, [dealBooks, dedupedMixedBooks, activeFilter, statusFilter, shelfWidthPx, searchQuery, narrowingFilterOn, spineDimsVersion, favoriteGenres, selectedGenres, englishOnly]);
 
   const totalRealBooks = dealBooks.length + dedupedMixedBooks.length;
   // 배너 자체는 없앴지만(설명문이 첫 화면에 먼저 보이는 게 거슬렸다) 이 조건은
@@ -735,7 +749,7 @@ export const Bookshelf = ({
     (sortBy !== 'newest' ? 1 : 0) +
     (selectedDistricts.length > 0 ? 1 : 0) +
     (selectedStations.length > 0 ? 1 : 0) +
-    (selectedGenres.length > 0 ? 1 : 0);
+    (selectedGenres.length > 0 || englishOnly ? 1 : 0);
 
   return (
     <div className="flex flex-col min-h-full relative">
@@ -843,7 +857,7 @@ export const Bookshelf = ({
               onClick={() => setGenreBarOpen(v => !v)}
               aria-expanded={genreBarOpen}
               className={`w-full h-9 flex items-end justify-between gap-2 px-0.5 pb-1.5 text-[14px] bg-transparent border-0 border-b-[1.5px] transition-colors ${
-                selectedGenres.length > 0
+                selectedGenres.length > 0 || englishOnly
                   ? 'border-primary text-primary font-semibold'
                   : 'border-foreground text-foreground font-medium'
               }`}
@@ -851,7 +865,9 @@ export const Bookshelf = ({
               <span className="flex items-center gap-1.5 min-w-0">
                 <Tag className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 <span className="truncate">
-                  {selectedGenres.length === 0 ? '장르' : selectedGenres.join(', ')}
+                  {selectedGenres.length === 0 && !englishOnly
+                    ? '장르'
+                    : [...(englishOnly ? ['영문 도서'] : []), ...selectedGenres].join(', ')}
                 </span>
               </span>
               <ChevronDown className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform duration-200 ${genreBarOpen ? 'rotate-180' : ''}`} />
@@ -912,6 +928,29 @@ export const Bookshelf = ({
                     );
                   })}
                 </div>
+                {/* 영문 도서 — 장르가 아니라 언어로 거르는 칸. 장르와 같이 켜면 '그 장르의 영문 도서' */}
+                {(englishCount > 0 || englishOnly) && (
+                  <div className="border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() => setEnglishOnly(v => !v)}
+                      aria-pressed={englishOnly}
+                      className={`w-full min-h-11 flex items-center gap-2 px-3 py-2.5 text-[13px] text-left transition-colors ${
+                        englishOnly ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-muted/60 text-foreground/80'
+                      }`}
+                    >
+                      <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${englishOnly ? 'bg-primary border-primary' : 'border-border'}`}>
+                        {englishOnly && (
+                          <svg className="w-2 h-2 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </span>
+                      <span className="truncate">영문 도서만</span>
+                      <span className="ml-auto text-[11px] text-muted-foreground tabular-nums shrink-0">{englishCount}권</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -1160,7 +1199,7 @@ export const Bookshelf = ({
                       </p>
                       {(statusFilter !== 'all' || selectedDistricts.length > 0 || selectedStations.length > 0 || selectedGenres.length > 0) && (
                         <button
-                          onClick={() => { setStatusFilter('all'); setSelectedDistricts([]); setSelectedStations([]); setSelectedGenres([]); }}
+                          onClick={() => { setStatusFilter('all'); setSelectedDistricts([]); setSelectedStations([]); setSelectedGenres([]); setEnglishOnly(false); }}
                           className="mt-3 text-xs font-semibold text-primary underline underline-offset-2"
                         >
                           필터 초기화
@@ -1454,7 +1493,7 @@ export const Bookshelf = ({
             {/* Reset */}
             {activeFilterCount > 0 && (
               <button
-                onClick={() => { setStatusFilter('all'); setSortBy('newest'); setSelectedDistricts([]); setSelectedStations([]); setSelectedGenres([]); }}
+                onClick={() => { setStatusFilter('all'); setSortBy('newest'); setSelectedDistricts([]); setSelectedStations([]); setSelectedGenres([]); setEnglishOnly(false); }}
                 className="text-xs text-muted-foreground underline underline-offset-2"
               >
                 필터 초기화

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { getYes24, getSpineOverride, yes24SpineUrl, useYes24Version } from '@/lib/yes24';
+import { getYes24, getSpineOverride, yes24SpineUrl, yes24Fallback, useYes24Version } from '@/lib/yes24';
 
 /**
  * 사진 책등 — 1순위 YES24 sideCover(공식 API, 책 id → ISBN 으로 조회), 2순위 알라딘 spineflip.
@@ -171,11 +171,17 @@ export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null
   const y = getYes24(book.id);
   if (y === undefined) return { photo: null, probe: null };
   const cands: [string, BookSize | null][] = [];
+  // YES24 `/XL` 후보 뒤에는 같은 책등의 `/L`을 붙인다 — `/XL`이 막혀도 사진 책등이 유지되게
+  const push = (url: string, size: BookSize | null) => {
+    cands.push([url, size]);
+    const fb = yes24Fallback(url);
+    if (fb) cands.push([fb, size]);
+  };
   // 책등 이미지 지정(다른 판본 책등·보존한 알라딘 책등)이 있으면 맨 앞 — 두께는 등록 판본 치수로
   const sUrl = getSpineOverride(book.id);
-  if (sUrl) cands.push([sUrl, y ?? null]);
+  if (sUrl) push(sUrl, y ?? null);
   const yUrl = yes24SpineUrl(y);
-  if (yUrl) cands.push([yUrl, y ?? null]);
+  if (yUrl) push(yUrl, y ?? null);
   const aUrl = spineUrlFrom(book.cover);
   if (aUrl) cands.push([aUrl, null]);
   for (const [url, size] of cands) {
@@ -232,7 +238,7 @@ const persistTone = () => {
 export const getCoverTone = (url: string): CoverTone | null | undefined => {
   if (toneCache.has(url)) return toneCache.get(url);
   // CORS 를 허용하지 않는 호스트(구글북스 등)는 캔버스로 못 읽는다 — 콘솔 에러만 남기므로 시도하지 않는다
-  if (!/image\.aladin\.co\.kr|covers\.openlibrary\.org|\.supabase\.co\//.test(url)) return null;
+  if (!/image\.aladin\.co\.kr|image\.yes24\.com|covers\.openlibrary\.org|\.supabase\.co\//.test(url)) return null;
   if (!toneInflight.has(url) && typeof document !== 'undefined') {
     toneInflight.add(url);
     const img = new Image();
@@ -260,7 +266,12 @@ export const getCoverTone = (url: string): CoverTone | null | undefined => {
         done(toneOf(Math.round(r / n), Math.round(g / n), Math.round(b / n)));
       } catch { done(null); }
     };
-    img.onerror = () => done(null);
+    // YES24 `/XL`이 안 되면 `/L`로 한 번 더(색은 같은 이미지라 결과도 같다)
+    const fb = yes24Fallback(url);
+    img.onerror = () => {
+      if (fb && img.src !== fb) img.src = fb;
+      else done(null);
+    };
     img.src = url;
   }
   return undefined;

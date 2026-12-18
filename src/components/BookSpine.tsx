@@ -359,19 +359,29 @@ export const BookSpine = ({
         style={{ color: coverStyle ? coverStyle.fg : color.fg }}
       >
         {coverUrl && printed.coverPx > 0 && (
+          // 표지를 책 높이의 90%로 키워 가운데 윗부분(그림이 있는 자리)을 잘라 보인다.
+          // background-image 가 아니라 <img> — 실패 시 YES24 `/XL`→`/L` 대체(main.tsx)가 걸리게
           <span
             aria-hidden="true"
-            className="block w-full shrink-0"
-            style={{
-              height: printed.coverPx,
-              // 표지를 책 높이의 90%로 키워 가운데 윗부분(그림이 있는 자리)을 잘라 보인다
-              backgroundImage: `url("${coverUrl}")`,
-              backgroundSize: `auto ${Math.round((printed.coverPx / COVER_PIECE) * 0.9)}px`,
-              backgroundPosition: 'center 30%',
-              backgroundRepeat: 'no-repeat',
-              borderBottom: '2px solid rgba(255,255,255,.5)',
-            }}
-          />
+            className="relative block w-full shrink-0 overflow-hidden"
+            style={{ height: printed.coverPx, borderBottom: '2px solid rgba(255,255,255,.5)' }}
+          >
+            <img
+              src={coverUrl}
+              alt=""
+              draggable={false}
+              decoding="async"
+              loading="lazy"
+              className="absolute left-1/2 -translate-x-1/2 select-none"
+              style={{
+                height: Math.round((printed.coverPx / COVER_PIECE) * 0.9),
+                width: 'auto',
+                maxWidth: 'none',
+                // background-position: center 30% 와 같은 자리 — (상자 높이 - 이미지 높이) × 0.3
+                top: Math.round((printed.coverPx - (printed.coverPx / COVER_PIECE) * 0.9) * 0.3),
+              }}
+            />
+          </span>
         )}
         <span
           className="flex-1 flex justify-center items-start overflow-hidden"
