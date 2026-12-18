@@ -283,13 +283,13 @@ export const probeSpine = (url: string | null) => {
 /**
  * 🧪 개발 서버 전용 — 책등 사진이 있는 책만 서가에 보여준다(사진 책등 확인용).
  * `npm run dev`에서만 켜지고 배포 빌드에서는 항상 꺼진다.
- * 끄려면 주소 뒤에 `?spineOnly=0`, 다시 켜려면 `?spineOnly=1` (탭을 닫을 때까지 유지).
+ * 기본은 꺼짐(전체 책). 사진 책등만 보려면 주소 뒤에 `?spineOnly=1`, 끄려면 `?spineOnly=0` (탭을 닫을 때까지 유지).
  */
 export const SPINE_PHOTO_ONLY: boolean = (() => {
   if (!import.meta.env.DEV || typeof window === 'undefined') return false;
   try {
     const q = new URLSearchParams(window.location.search).get('spineOnly');
     if (q === '0' || q === '1') sessionStorage.setItem('moa_spine_only', q);
-    return (sessionStorage.getItem('moa_spine_only') ?? '1') === '1';
+    return sessionStorage.getItem('moa_spine_only') === '1';
   } catch { return false; }
 })();
