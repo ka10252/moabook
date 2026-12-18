@@ -31,8 +31,8 @@ export const SHELF_BOOK_PX = 240;
  * 이미지가 REF_IMAGE_H 보다 크면 서가 높이에 맞춰 같은 비율로 줄인다.
  */
 const REF_IMAGE_H = 860;
-/** 너무 얇아 누르기 힘든 책만 최소 두께 — 이때만 아주 살짝 가로로 늘어난다 */
-const MIN_WIDTH_PX = 8;
+/** 너무 얇아 누르기 힘든 책만 최소 두께 */
+const MIN_WIDTH_PX = 12;
 const MIN_HEIGHT_RATIO = 0.75;
 /** 이보다 넓으면 책등이 아니라 대체 이미지(YES24 '이미지 준비중' 420×600 등) */
 const MAX_SPINE_ASPECT = 0.3;
@@ -115,16 +115,40 @@ export interface SpinePhotoMetrics {
   url: string;
   heightPct: number;
   widthPx: number;
+  /** 이미지 원본 비율대로 그렸을 때의 폭. widthPx 가 더 넓으면 남는 좌우는 같은 이미지를 흐리게 늘려 채운다(글씨는 안 늘어남) */
+  imageWidthPx: number;
 }
 
-export const spinePhotoMetrics = (url: string, d: SpineDims, bookMm?: number | null): SpinePhotoMetrics => {
+/** 실제 두께(mm) 판단에 쓰는 YES24 값 */
+export type BookSize = { l?: number | null; h?: number | null; pages?: number | null };
+
+/**
+ * 실제 책 두께(mm). YES24 `height`(두께)를 우선 쓰되, 10의 배수(20·30…)는 반올림된 값이 많아서
+ * (예: 데미안 239쪽인데 20mm) 쪽수로 잰 두께(쪽당 0.06mm + 표지 2mm)로 다듬는다 — 단 API 값의 0.7~1.15배 안에서만.
+ */
+export const bookThicknessMm = (s?: BookSize | null): number | null => {
+  if (!s) return null;
+  const est = s.pages && s.pages > 0 ? s.pages * 0.06 + 2 : null;
+  const h = s.h && s.h > 0 ? s.h : null;
+  if (h && h % 10 !== 0) return h;
+  if (h && est) return Math.min(h * 1.15, Math.max(h * 0.7, est));
+  return h ?? est;
+};
+
+export const spinePhotoMetrics = (url: string, d: SpineDims, size?: BookSize | null): SpinePhotoMetrics => {
+  const bookMm = size?.l ?? null;
   // 알라딘 책등은 대개 650~860px 이지만 가끔 150px 짜리 저해상도가 섞인다(예: 고백록 15×150).
   // 픽셀 크기만 믿으면 그런 책이 장난감처럼 작아지므로 높이는 75%~100% 사이로 둔다(비율은 그대로).
   // YES24 는 판형 세로(mm)를 알려주므로 그걸로 높이를 정한다(이미지는 모두 1200px).
   const ratio = bookMm ? bookMm / REF_BOOK_MM : d.h / REF_IMAGE_H;
   const heightPx = SHELF_BOOK_PX * Math.min(1, Math.max(MIN_HEIGHT_RATIO, ratio));
-  const widthPx = Math.max(MIN_WIDTH_PX, Math.round(((heightPx * d.w) / d.h) * 10) / 10);
-  return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx };
+  const imageWidthPx = Math.round(((heightPx * d.w) / d.h) * 10) / 10;
+  // 두께는 API 의 실제 치수 비율(두께/세로)로. YES24 책등 사진은 실제보다 평균 1.26배 얇게 잘려 있다.
+  // 이미지보다 얇게 줄이지는 않는다(사진이 잘리면 안 되므로).
+  const t = bookThicknessMm(size);
+  const apiWidthPx = t && bookMm ? (heightPx * t) / bookMm : 0;
+  const widthPx = Math.max(MIN_WIDTH_PX, imageWidthPx, Math.round(apiWidthPx * 10) / 10);
+  return { url, heightPct: (heightPx / SHELF_BOOK_PX) * 100, widthPx, imageWidthPx };
 };
 
 export type SpineBook = { id?: string | null; cover?: string | null };
@@ -138,15 +162,16 @@ export type SpineBook = { id?: string | null; cover?: string | null };
 export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null; probe: string | null } => {
   const y = getYes24(book.id);
   if (y === undefined) return { photo: null, probe: null };
-  const cands: [string, number | null][] = [];
+  const cands: [string, BookSize | null][] = [];
   const yUrl = yes24SpineUrl(y);
-  if (yUrl) cands.push([yUrl, y?.l ?? null]);
+  if (yUrl) cands.push([yUrl, y ?? null]);
   const aUrl = spineUrlFrom(book.cover);
   if (aUrl) cands.push([aUrl, null]);
-  for (const [url, mm] of cands) {
+  for (const [url, size] of cands) {
     const d = getSpineDims(url);
     if (d === undefined) return { photo: null, probe: url };
-    if (d) return { photo: spinePhotoMetrics(url, d, mm), probe: null };
+    // 알라딘 책등도 YES24 치수가 있으면 그 두께를 쓴다
+    if (d) return { photo: spinePhotoMetrics(url, d, size ?? y), probe: null };
   }
   return { photo: null, probe: null };
 };

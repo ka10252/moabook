@@ -272,15 +272,27 @@ export const BookSpine = ({
 
       {photo ? (
         <>
+          {/* 실제 두께가 사진보다 두꺼우면: 뒤에 같은 사진을 흐리게 늘려 좌우를 채우고(책등 색이 이어짐),
+              앞에는 원본 비율 그대로의 선명한 사진 — 글씨가 옆으로 늘어나지 않는다 */}
+          {photo.widthPx > photo.imageWidthPx + 0.5 && (
+            <img
+              src={photo.url}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              decoding="async"
+              className="absolute inset-0 w-full h-full select-none"
+              style={{ objectFit: 'fill', filter: 'blur(3px) saturate(1.05)', transform: 'scale(1.08)' }}
+            />
+          )}
           <img
             src={photo.url}
             alt=""
             draggable={false}
             decoding="async"
             title={book.title}
-            // 원본 비율 그대로 — 책등 상자 자체가 이미지 비율이라 잘리거나 늘어나지 않는다
-            className="absolute inset-0 w-full h-full select-none"
-            style={{ objectFit: 'fill' }}
+            className="absolute inset-y-0 left-1/2 h-full -translate-x-1/2 select-none"
+            style={{ width: `${photo.imageWidthPx}px`, maxWidth: 'none', objectFit: 'fill' }}
             // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
             onError={() => recordSpineDims(photo.url, null)}
           />
