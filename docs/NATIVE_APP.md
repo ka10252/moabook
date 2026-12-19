@@ -177,3 +177,10 @@ xcrun simctl openurl <UDID> "moabook://space"
 - **실제 인증 메일 흐름** — 앱에서 가입 → 메일 링크 탭. 스킴 배선은 확인됐으니
   Supabase Redirect URLs 등록(완료)과 함께 동작할 것으로 보이나, 실제로는 안 해봤다.
 - **Android** 동일 확인.
+
+## OTA 업데이트(Capgo) — 현재 꺼둠 (1.0.2(24)~)
+- `@capgo/capacitor-updater`는 npm 의존성에는 있지만 **iOS 네이티브에는 넣지 않는다**: `capacitor.config.ts`의 `ios.includePlugins`에서 제외하고, `autoUpdate: false`로 둔다.
+- 이유: Capgo 계정·유료 플랜이 없다. 넣어두면 앱을 켤 때마다 기기 식별값이 담긴 업데이트 확인 요청만 Capgo 서버로 나간다.
+- `main.tsx`의 `notifyAppReady()`는 플러그인이 없으면 catch에서 조용히 넘어간다.
+- ⚠️ 새 네이티브 플러그인을 설치하면 `ios.includePlugins`에도 추가해야 iOS에 들어간다.
+- 다시 켤 때: 목록에 `@capgo/capacitor-updater` 추가 → `autoUpdate: true` → `npx cap sync ios` → 앱스토어 새 빌드.

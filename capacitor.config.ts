@@ -44,6 +44,26 @@ const config: CapacitorConfig = {
     // Safari 개발자 도구로 열어볼 수 있고, 로컬스토리지의 세션 토큰까지 보인다.
     // 디버깅이 필요하면 이 줄만 잠깐 true 로 바꿨다가 되돌린다.
     webContentsDebuggingEnabled: false,
+
+    /**
+     * iOS 네이티브에 넣을 플러그인 목록. 1.0.2(24)부터 Capgo(@capgo/capacitor-updater)는 **일부러 뺐다**.
+     * Capgo 계정·유료 플랜이 없어서, 넣어두면 앱 시작 때마다 Capgo 서버로 업데이트 확인 요청
+     * (기기 식별값 포함)만 나간다. main.tsx 의 notifyAppReady 는 플러그인이 없으면 catch 로 조용히 넘어간다.
+     * Capgo OTA를 쓰려면: 아래 목록에 '@capgo/capacitor-updater' 추가 → `npx cap sync ios` → 앱스토어 새 빌드.
+     * 새 네이티브 플러그인을 npm 으로 설치하면 **여기에도 추가해야** iOS 에 들어간다.
+     */
+    includePlugins: [
+      '@capacitor/app',
+      '@capacitor/app-launcher',
+      '@capacitor/browser',
+      '@capacitor/camera',
+      '@capacitor/keyboard',
+      '@capacitor/push-notifications',
+      '@capacitor/share',
+      '@capacitor/splash-screen',
+      '@capacitor/status-bar',
+      '@capawesome/capacitor-badge',
+    ],
   },
 
   plugins: {
@@ -62,11 +82,12 @@ const config: CapacitorConfig = {
       // body.keyboard-open 으로 탭바를 숨겨 해결한다(src/lib/native.ts, index.css).
       resize: 'native',
     },
-    // OTA 웹 업데이트(Capgo). autoUpdate=true → 앱 시작 시 새 웹 번들을 확인·다운로드하고
+    // OTA 웹 업데이트(Capgo) — ⚠️ 현재 iOS 에는 플러그인을 넣지 않는다(위 ios.includePlugins). 다시 쓸 때 autoUpdate 를 true 로.
+    // autoUpdate=true → 앱 시작 시 새 웹 번들을 확인·다운로드하고
     // 다음 백그라운드/재시작 때 적용한다. 실제 배포는 `npx @capgo/cli bundle upload` 로 올린다.
     // 웹 층(JS/CSS/React)만 갱신되고, 네이티브(플러그인·권한)는 여전히 앱스토어가 필요하다.
     CapacitorUpdater: {
-      autoUpdate: true,
+      autoUpdate: false,
     },
   },
 };
