@@ -178,9 +178,31 @@ xcrun simctl openurl <UDID> "moabook://space"
   Supabase Redirect URLs 등록(완료)과 함께 동작할 것으로 보이나, 실제로는 안 해봤다.
 - **Android** 동일 확인.
 
-## OTA 업데이트(Capgo) — 현재 꺼둠 (1.0.2(24)~)
-- `@capgo/capacitor-updater`는 npm 의존성에는 있지만 **iOS 네이티브에는 넣지 않는다**: `capacitor.config.ts`의 `ios.includePlugins`에서 제외하고, `autoUpdate: false`로 둔다.
-- 이유: Capgo 계정·유료 플랜이 없다. 넣어두면 앱을 켤 때마다 기기 식별값이 담긴 업데이트 확인 요청만 Capgo 서버로 나간다.
-- `main.tsx`의 `notifyAppReady()`는 플러그인이 없으면 catch에서 조용히 넘어간다.
-- ⚠️ 새 네이티브 플러그인을 설치하면 `ios.includePlugins`에도 추가해야 iOS에 들어간다.
-- 다시 켤 때: 목록에 `@capgo/capacitor-updater` 추가 → `autoUpdate: true` → `npx cap sync ios` → 앱스토어 새 빌드.
+## OTA 업데이트 — 앱 웹 화면을 심사 없이 갱신 (1.0.2(25)~)
+**한 줄 요약: `git push`(=Vercel 배포) 하면 웹과 앱이 같이 바뀐다.** 앱은 다음에 백그라운드로 가거나 다시 켜질 때 새 화면이 된다.
+
+- **구성**: 플러그인 `@capgo/capacitor-updater`를 **수동 모드 + 자체 서버**로 쓴다. Capgo 클라우드(유료)는 쓰지 않는다.
+  - `capacitor.config.ts`: `autoUpdate: false`(Capgo 서버에 스스로 묻지 않음), `statsUrl: ''`(통계 전송 끔), `appReadyTimeout: 15000`.
+  - 빌드: `npm run build` = `vite build && node scripts/ota-bundle.mjs`.
+    - 항상 `dist/ota-id.json`(`{version, builtAt}`, version = dist 내용 해시)을 만든다.
+    - **Vercel에서만**(`VERCEL=1`) `dist/ota/<version>.zip` + `dist/ota/manifest.json`을 만든다.
+    - 로컬 빌드에는 zip이 없다. `cap sync`로 zip이 앱 안에 들어가면 안 되기 때문이다.
+  - 앱: `src/lib/ota.ts`. 앱 시작 때와 다시 앞으로 올 때(10분 간격) `https://moabook.vercel.app/ota/manifest.json`을 확인한다.
+    - 새 버전이면 `download` 후 `next` → 다음 백그라운드나 재시작 때 적용된다.
+- **안전장치**
+  - 새 번들이 15초 안에 `notifyAppReady`를 못 부르면 이전 번들로 자동 롤백한다.
+  - manifest의 `builtAt`이 지금 돌고 있는 웹보다 오래됐으면 받지 않는다(앱스토어 새 빌드 직후 옛 웹으로 내려가지 않음).
+  - 실패했던 버전은 다시 받지 않는다.
+  - 앱스토어로 새 앱이 깔리면 받아둔 번들을 지운다(`resetWhenUpdate` 기본값).
+- ⚠️ **네이티브를 바꿀 때**(플러그인 추가·권한·Info.plist 등):
+  1. 새 앱스토어 빌드 번호를 정한다.
+  2. `package.json`의 `otaMinNativeBuild`를 그 번호로 올린다. 그러면 옛 앱은 새 웹을 받지 않는다(없는 플러그인을 부르다 죽지 않게).
+  3. 새 플러그인은 `capacitor.config.ts`의 `ios.includePlugins`에도 추가한다.
+- ⚠️ **Capacitor 플러그인 객체를 async 함수에서 그대로 반환하지 말 것.** Proxy라서 `await`가 `.then`을 네이티브 호출로 보내고 영영 안 끝난다. `{ u: Plugin }`처럼 감싼다(`ota.ts` 주석).
+- **시험(시뮬레이터)**
+  1. `VITE_OTA_MANIFEST_URL=http://localhost:8765/ota/manifest.json npm run build` → `cap sync` → 설치.
+  2. 표시를 넣은 새 빌드를 `OTA_BUNDLE=1 node scripts/ota-bundle.mjs`로 묶어 CORS 허용 로컬 서버(8765)에 둔다.
+  3. 앱 재시작 → 다른 앱으로 갔다가 돌아오면 바뀐다.
+  4. 2026-12-22에 다운로드·적용·롤백 없음까지 확인했다.
+- **Apple 규정**: 웹(JS/CSS)만 바뀌고 앱의 주된 목적을 바꾸지 않는 한 허용된다. 새 네이티브 기능은 여전히 심사가 필요하다.
+- **옛 앱(1.0.1, 1.0.2(24))** 에는 플러그인이 없어 OTA를 못 받는다. 앱스토어 업데이트 후부터 적용된다.
