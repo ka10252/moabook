@@ -8,7 +8,7 @@ import {
   recordSpineDims, resolveSpine, spinePhotoFor, useSpineDimsVersion, getCoverTone, probeSpine, analyzeSpine,
   bookThicknessPx, bookHeightRatio, SHELF_BOOK_PX,
 } from '@/lib/spineImage';
-import { getYes24 } from '@/lib/yes24';
+import { getYes24, smallCoverUrl } from '@/lib/yes24';
 
 interface BookSpineProps {
   book: Book;
@@ -240,9 +240,11 @@ export const BookSpine = ({
   // 있으면 사진으로 바뀌고(다음부터는 캐시로 바로), 404면 CSS 책등에 머문다.
   useSpineDimsVersion();
   // YES24 책등(1순위) → 알라딘 책등(2순위). 아직 치수를 모르는 후보는 probe 로 잰다.
-  const { photo, probe: probeUrl } = resolveSpine(book);
+  const { photo, probe: probeUrl, pending } = resolveSpine(book);
   // 사진 책등이 없으면 **미니 표지 책등(E안)** — 표지 조각 + 표지 평균색 단색 바탕. 표지가 없거나 색을 못 재면 팔레트 색.
-  const coverUrl = !photo && book.cover ? book.cover.replace(/^http:/, 'https:') : null;
+  // 아직 확인 중(pending)이면 표지·제목 없는 단색 — 사진이 있을 책의 표지를 미리 받지 않는다.
+  // 표지는 작은 크기(YES24 `/L`) — 조각으로만 보이므로 1200px 원본은 낭비(2026-12-22)
+  const coverUrl = !photo && !pending ? smallCoverUrl(book.cover) : null;
   const tone = coverUrl ? getCoverTone(coverUrl) : null;
   const coverStyle = useMemo(() => {
     if (!tone) return null;
@@ -319,7 +321,10 @@ export const BookSpine = ({
         />
       )}
 
-      {photo ? (
+      {pending && !photo ? (
+        // 확인 중 — 단색만(제목도 없음). 곧 사진 책등이나 E안으로 바뀐다.
+        <span aria-hidden="true" className="absolute inset-0" />
+      ) : photo ? (
         <>
           {/* 실제 두께가 사진보다 두꺼우면: 뒤에 같은 사진을 흐리게 늘려 좌우를 채우고(책등 색이 이어짐),
               앞에는 원본 비율 그대로의 선명한 사진 — 글씨가 옆으로 늘어나지 않는다 */}
@@ -353,7 +358,7 @@ export const BookSpine = ({
                       decoding="async"
                       className="absolute left-0 w-full select-none"
                       style={{ height: `${100 / (b - a)}%`, top: `${(-a / (b - a)) * 100}%`, maxWidth: 'none' }}
-                      onError={() => recordSpineDims(photo.url, null)}
+                      onError={() => recordSpineDims(photo.url, null, true)}
                     />
                   </div>
                 ));
@@ -369,7 +374,7 @@ export const BookSpine = ({
               className="absolute inset-y-0 left-1/2 h-full -translate-x-1/2 select-none"
               style={{ width: `${photo.imageWidthPx}px`, maxWidth: 'none', objectFit: 'fill' }}
               // 캐시엔 있었는데 지금은 못 받는 경우(경로 변경·차단) → CSS 책등으로 돌아간다
-              onError={() => recordSpineDims(photo.url, null)}
+              onError={() => recordSpineDims(photo.url, null, true)}
             />
           )}
           {/* 둥근 책등 느낌 — 좌우 가장자리에 옅은 음영 */}

@@ -52,6 +52,12 @@ export const spineUrlFrom = (cover?: string | null): string | null => {
  * null = 이 책은 책등 이미지가 없다(404) → 다시 요청하지 않는다. */
 const STORAGE_KEY = 'moabook.spineDims.v1';
 const cache = new Map<string, SpineDims | null>();
+/**
+ * 내려받기 실패로 '없음'이 된 책등(=일시 오류일 수 있음) → 실패 시각. 하루가 지나면 다시 잰다.
+ * (책등이 아닌 그림이라 걸러낸 '없음'은 영구 — 여기 없음)
+ */
+const errAt = new Map<string, number>();
+const ERROR_TTL_MS = 24 * 3600 * 1000;
 let version = 0;
 const listeners = new Set<() => void>();
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -75,8 +81,14 @@ const bump = () => {
 try {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
   if (raw) {
-    const obj = JSON.parse(raw) as Record<string, [number, number] | 0>;
-    for (const [k, v] of Object.entries(obj)) cache.set(k, v ? { w: v[0], h: v[1] } : null);
+    const obj = JSON.parse(raw) as Record<string, [number, number] | ['e', number] | 0>;
+    const now = Date.now();
+    for (const [k, v] of Object.entries(obj)) {
+      if (Array.isArray(v) && v[0] === 'e') {
+        // 실패 기록 — 하루 안이면 '없음', 지났으면 모르는 것으로(다시 잰다)
+        if (now - (v[1] as number) < ERROR_TTL_MS) { cache.set(k, null); errAt.set(k, v[1] as number); }
+      } else cache.set(k, v ? { w: v[0] as number, h: v[1] as number } : null);
+    }
   }
 } catch { /* 깨진 캐시는 무시 */ }
 
@@ -85,15 +97,24 @@ const persist = () => {
   persistTimer = setTimeout(() => {
     persistTimer = null;
     try {
-      const obj: Record<string, [number, number] | 0> = {};
-      cache.forEach((v, k) => { obj[k] = v ? [v.w, v.h] : 0; });
+      const obj: Record<string, [number, number] | ['e', number] | 0> = {};
+      cache.forEach((v, k) => {
+        const e = errAt.get(k);
+        obj[k] = v ? [v.w, v.h] : e ? ['e', e] : 0;
+      });
       localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
     } catch { /* 저장 실패는 치명적이지 않다 */ }
   }, 500);
 };
 
-export const recordSpineDims = (url: string, dims: SpineDims | null) => {
-  if (cache.has(url) && JSON.stringify(cache.get(url)) === JSON.stringify(dims)) return;
+/**
+ * failed=true: 이미지를 못 받아서 '없음'(네트워크 끊김 등 일시 오류일 수 있음) → 하루만 기억한다.
+ * failed 없이 null: 받았지만 책등이 아닌 그림 → 영구.
+ */
+export const recordSpineDims = (url: string, dims: SpineDims | null, failed = false) => {
+  if (dims || !failed) errAt.delete(url);
+  else errAt.set(url, Date.now());
+  if (cache.has(url) && JSON.stringify(cache.get(url)) === JSON.stringify(dims)) { if (failed) persist(); return; }
   cache.set(url, dims);
   bump();
   persist();
@@ -136,6 +157,8 @@ const COMPACT_KEY = 'moabook.spineCompact.v1';
 const COMPACT_HOSTS = /^https:\/\/(image\.yes24\.com|image\.aladin\.co\.kr)\//;
 const MAX_COMPACT_K = 1.7;
 const compactCache = new Map<string, Cut | null>();
+/** 내려받기 실패로 못 잰 책등 — 저장하지 않는다(다음 방문에 다시 잰다) */
+const compactFailed = new Set<string>();
 const compactQueue: string[] = [];
 const compactQueued = new Set<string>();
 let compactRunning = 0;
@@ -152,7 +175,7 @@ const persistCompact = () => {
     compactPersistTimer = null;
     try {
       const obj: Record<string, Cut | 0> = {};
-      compactCache.forEach((v, k) => { obj[k] = v ?? 0; });
+      compactCache.forEach((v, k) => { if (!compactFailed.has(k)) obj[k] = v ?? 0; });
       localStorage.setItem(COMPACT_KEY, JSON.stringify(obj));
     } catch { /* 무시 */ }
   }, 500);
@@ -223,7 +246,7 @@ const runCompact = () => {
         done(cut.length ? cut : null);
       } catch { done(null); }
     };
-    img.onerror = () => done(null);
+    img.onerror = () => { compactFailed.add(url); done(null); };
     img.src = url;
   }
 };
@@ -296,11 +319,12 @@ export type SpineBook = { id?: string | null; cover?: string | null };
  * 이 책의 사진 책등 결정 — YES24 → 알라딘 순으로 첫 번째 '실제 책등'.
  *   photo: 지금 그릴 수 있는 사진 책등(없으면 null → 표지/팔레트 책등)
  *   probe: 아직 치수를 모르는 후보 URL — 호출 쪽이 probeSpine 으로 재야 한다
- * YES24 정보를 아직 받는 중이면 둘 다 null(잠깐 CSS 책등 → 받으면 바뀐다. 다음 방문은 캐시로 바로).
+ *   pending: 아직 확인 중(YES24 정보를 받는 중이거나 책등 후보를 재는 중) → 호출 쪽은 표지 없는 단색으로 그린다.
+ *            확인 전에 E안을 그리면 사진이 있을 책까지 표지를 받아 회선을 잡아먹는다(2026-12-22).
  */
-export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null; probe: string | null } => {
+export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null; probe: string | null; pending: boolean } => {
   const y = getYes24(book.id);
-  if (y === undefined) return { photo: null, probe: null };
+  if (y === undefined) return { photo: null, probe: null, pending: true };
   const cands: [string, BookSize | null][] = [];
   // YES24 `/XL` 후보 뒤에는 같은 책등의 `/L`을 붙인다 — `/XL`이 막혀도 사진 책등이 유지되게
   const push = (url: string, size: BookSize | null) => {
@@ -317,11 +341,11 @@ export const resolveSpine = (book: SpineBook): { photo: SpinePhotoMetrics | null
   if (aUrl) cands.push([aUrl, null]);
   for (const [url, size] of cands) {
     const d = getSpineDims(url);
-    if (d === undefined) return { photo: null, probe: url };
+    if (d === undefined) return { photo: null, probe: url, pending: true };
     // 알라딘 책등도 YES24 치수가 있으면 그 두께를 쓴다
-    if (d) return { photo: spinePhotoMetrics(url, d, size ?? y), probe: null };
+    if (d) return { photo: spinePhotoMetrics(url, d, size ?? y), probe: null, pending: false };
   }
-  return { photo: null, probe: null };
+  return { photo: null, probe: null, pending: false };
 };
 
 /** 사진 책등을 쓸 수 있으면 그 치수, 아니면 null(아직 모르거나 없음). */
@@ -410,9 +434,12 @@ export const getCoverTone = (url: string): CoverTone | null | undefined => {
 
 /* ── 책등 사진 측정 (BookSpine·서가 공용) ── */
 const probing = new Set<string>();
-/** 아직 모르는 책등 이미지를 재서 캐시에 넣는다. 중복 호출 안전. */
-export const probeSpine = (url: string | null) => {
-  if (!url || cache.has(url) || probing.has(url) || typeof Image === 'undefined') return;
+/**
+ * 아직 모르는 책등 이미지를 재서 캐시에 넣는다. 중복 호출 안전.
+ * 못 받으면 2초 뒤 한 번 더 — 그래도 안 되면 '없음'을 하루만 기억한다(일시 오류로 영영 E안에 머물지 않게).
+ */
+export const probeSpine = (url: string | null, retry = true) => {
+  if (!url || cache.has(url) || (retry && probing.has(url)) || typeof Image === 'undefined') return;
   probing.add(url);
   const img = new Image();
   img.onload = () => {
@@ -421,7 +448,11 @@ export const probeSpine = (url: string | null) => {
       && img.naturalWidth / img.naturalHeight <= MAX_SPINE_ASPECT;
     recordSpineDims(url, ok ? { w: img.naturalWidth, h: img.naturalHeight } : null);
   };
-  img.onerror = () => { probing.delete(url); recordSpineDims(url, null); };
+  img.onerror = () => {
+    if (retry) { setTimeout(() => probeSpine(url, false), 2000); return; }
+    probing.delete(url);
+    recordSpineDims(url, null, true);
+  };
   img.src = url;
 };
 

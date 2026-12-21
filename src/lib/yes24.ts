@@ -43,6 +43,15 @@ const queue = new Set<string>();
 const sessionMiss = new Set<string>();
 /** 이번 세션에서 이미 다시 받은 책 */
 const revalidated = new Set<string>();
+/** 조회 실패 횟수 — 일시 오류면 몇 초 뒤 다시 묻는다(2026-12-22: 한 번 실패로 세션 내내 E안에 머물던 문제) */
+const attempts = new Map<string, number>();
+const MAX_RETRY = 2;
+const retryLater = (id: string) => {
+  const n = (attempts.get(id) ?? 0) + 1;
+  attempts.set(id, n);
+  if (n > MAX_RETRY) { sessionMiss.add(id); return; }
+  setTimeout(() => request(id), 3000 * n);
+};
 let version = 0;
 const listeners = new Set<() => void>();
 let notifyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -96,11 +105,11 @@ const flush = async () => {
       const spines = (data?.spines ?? {}) as Record<string, string>;
       const now = Date.now();
       for (const [id, v] of Object.entries(items)) cache.set(id, { v, s: spines[id] ?? null, t: now });
-      // 응답에 없는 책(일시 실패·마이그레이션 전)은 저장하지 않는다 — 이번 세션에선 '없음'으로 보고
-      // (알라딘 책등으로 그린다) 다음 방문에 다시 묻는다.
-      for (const id of chunk) if (!(id in items)) sessionMiss.add(id);
+      // 응답에 없는 책(일시 실패·마이그레이션 전)은 저장하지 않는다 — 다음 방문에 다시 묻는다.
+      // 몇 초 뒤 다시 묻고, 그래도 안 되면 이번 세션에선 '없음'
+      for (const id of chunk) if (!(id in items)) retryLater(id);
     } catch {
-      chunk.forEach((id) => sessionMiss.add(id));
+      chunk.forEach((id) => retryLater(id));
     } finally {
       chunk.forEach((id) => inflight.delete(id));
     }
@@ -167,6 +176,17 @@ export const yes24SpineUrl = (info?: Yes24Info | null): string | null =>
  */
 export const yes24Fallback = (url?: string | null): string | null =>
   url && /^https?:\/\/image\.yes24\.com\/goods\/\d+(\/SIDE)?\/XL$/.test(url) ? url.replace(/\/XL$/, '/L') : null;
+
+/**
+ * 작은 표지 — 미니 표지 책등(E안)의 표지 조각·표지 색 측정용.
+ * YES24 `/XL`(1200px, 평균 116KB)을 95권 받으면 15MB라 휴대폰에서 책등 사진 로딩이 밀렸다(2026-12-22).
+ * 조각은 작게 보이므로 `/L`(400px, 평균 19KB)로 충분하다. YES24 가 아니면 그대로.
+ */
+export const smallCoverUrl = (url?: string | null): string | null => {
+  if (!url) return null;
+  const u = url.replace(/^http:/, 'https:');
+  return /^https:\/\/image\.yes24\.com\/goods\/\d+\/XL$/.test(u) ? u.replace(/\/XL$/, '/L') : u;
+};
 
 /** 상품 링크(약관상 출처 표기와 함께 필수). API 가 링크를 안 주면 상품번호로 만든다. */
 export const yes24Link = (info?: Yes24Info | null): string | null =>
