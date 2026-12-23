@@ -178,8 +178,17 @@ xcrun simctl openurl <UDID> "moabook://space"
   Supabase Redirect URLs 등록(완료)과 함께 동작할 것으로 보이나, 실제로는 안 해봤다.
 - **Android** 동일 확인.
 
-## OTA 업데이트 — 앱 웹 화면을 심사 없이 갱신 (1.0.2(25)~)
-**한 줄 요약: `git push`(=Vercel 배포) 하면 웹과 앱이 같이 바뀐다.** 앱은 다음에 백그라운드로 가거나 다시 켜질 때 새 화면이 된다.
+## OTA 업데이트 — 현재 꺼짐 (1.0.2(27)에서 제거)
+**지금은 앱에 OTA가 없다.** 앱 화면은 앱스토어 빌드로만 바뀐다.
+
+- **경과**: 빌드 25·26에 아래 구조로 넣었다(커밋 cfb319b, 시뮬레이터 확인 완료). 그런데 1.0.2(24)가 심사 **5.6**("심사 중 기능을 숨김")으로 리젝돼서, 빌드 27에서 플러그인·`src/lib/ota.ts`·`scripts/ota-bundle.mjs`·vercel 헤더를 모두 뺐다. 25·26은 출시되지 않았다.
+- **다시 넣을 때(1.0.3 이후 계획)**
+  1. `git show cfb319b`에서 파일을 되살린다(`src/lib/ota.ts`, `scripts/ota-bundle.mjs`, main.tsx 호출, capacitor.config 플러그인·설정, vercel 헤더, `otaMinNativeBuild`, fflate).
+  2. **심사 메모(App Review Notes)에 처음부터 밝힌다**: 자체 서버에서 JS/HTML/CSS만 받는다, 버그 수정·작은 화면 수정에만 쓴다, 새 기능은 심사를 거친다(가이드라인 2.5.2, DPLA 3.3.1(B)).
+  3. 심사자만 업데이트를 못 받게 막는 식(Apple IP 차단 등)은 쓰지 않는다 — 그 자체가 5.6 위반.
+  4. OTA로는 새 기능을 내보내지 않는다.
+
+### (참고) 빌드 25·26의 구조
 
 - **구성**: 플러그인 `@capgo/capacitor-updater`를 **수동 모드 + 자체 서버**로 쓴다. Capgo 클라우드(유료)는 쓰지 않는다.
   - `capacitor.config.ts`: `autoUpdate: false`(Capgo 서버에 스스로 묻지 않음), `statsUrl: ''`(통계 전송 끔), `appReadyTimeout: 15000`.

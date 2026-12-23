@@ -62,9 +62,3 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
-
-// OTA — 앱 웹 화면을 심사 없이 갱신(자체 서버, src/lib/ota.ts). 네이티브에서만.
-// notifyAppReady 도 여기서 부른다 — 이걸 제때 안 부르면 방금 받은 새 번들을 이전 것으로 롤백한다.
-if (isNative) {
-  import("./lib/ota").then(({ initOta }) => initOta()).catch(() => {});
-}
